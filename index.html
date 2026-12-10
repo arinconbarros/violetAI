@@ -1,0 +1,2681 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Violeta — Espacio de Estudio Inteligente</title>
+
+  <!-- Tipografía Inter + JetBrains Mono para citas y código -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            violetBrand: {
+              400: '#A855F7',
+              500: '#8B5CF6',
+              600: '#7C3AED',
+              700: '#6D28D9',
+            },
+            appleGreen: '#34C759',
+            appleRed: '#FF3B30',
+            appleOrange: '#FF9500',
+          },
+          boxShadow: {
+            'apple-sm': '0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)',
+            'apple-md': '0 8px 24px -4px rgba(0, 0, 0, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04)',
+            'apple-lg': '0 20px 40px -12px rgba(0, 0, 0, 0.16)',
+            'violet-glow': '0 8px 24px -4px rgba(139, 92, 246, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- PDF.js para extracción real de texto desde archivos PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-canvas: #F5F5F7;
+      --bg-surface: rgba(255, 255, 255, 0.80);
+      --bg-surface-solid: #FFFFFF;
+      --bg-elevated: rgba(255, 255, 255, 0.94);
+      --text-primary: #1D1D1F;
+      --text-secondary: #6E6E73;
+      --border-hairline: rgba(124, 58, 237, 0.14);
+      --segmented-bg: rgba(124, 58, 237, 0.08);
+      --segmented-active: #FFFFFF;
+      --accent-soft: rgba(139, 92, 246, 0.12);
+      --accent-border: rgba(139, 92, 246, 0.30);
+    }
+
+    html.dark {
+      --bg-canvas: #0B0A10;
+      --bg-surface: rgba(22, 19, 34, 0.78);
+      --bg-surface-solid: #151221;
+      --bg-elevated: rgba(31, 27, 48, 0.92);
+      --text-primary: #F5F3FF;
+      --text-secondary: #A49EC0;
+      --border-hairline: rgba(168, 85, 247, 0.18);
+      --segmented-bg: rgba(168, 85, 247, 0.12);
+      --segmented-active: #27213E;
+      --accent-soft: rgba(168, 85, 247, 0.18);
+      --accent-border: rgba(168, 85, 247, 0.36);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(139, 92, 246, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.10), transparent 34%);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      margin: 0;
+    }
+
+    .glass-panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-color: var(--border-hairline);
+    }
+
+    .apple-card {
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-apple-sm, 0 2px 10px rgba(15, 10, 30, 0.05));
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(139, 92, 246, 0.45);
+    }
+
+    @keyframes springIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-spring {
+      animation: springIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .flashcard-perspective {
+      perspective: 1200px;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    .citation-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 8px;
+      margin: 0 2px;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(139, 92, 246, 0.16);
+      color: #8B5CF6;
+      border: 1px solid rgba(139, 92, 246, 0.34);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      vertical-align: baseline;
+    }
+
+    html.dark .citation-pill {
+      background: rgba(168, 85, 247, 0.22);
+      color: #D8B4FE;
+      border-color: rgba(168, 85, 247, 0.42);
+    }
+
+    .citation-pill:hover {
+      background: #8B5CF6;
+      color: #FFFFFF;
+      transform: translateY(-1px);
+    }
+
+    .source-highlight {
+      background: rgba(168, 85, 247, 0.28);
+      color: inherit;
+      padding: 1px 4px;
+      border-radius: 5px;
+      font-weight: 600;
+      border-bottom: 2px solid #A855F7;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col selection:bg-violetBrand-500/25 selection:text-violetBrand-400">
+
+  <!-- Ícono SVG reutilizable de perrito para Violeta -->
+  <template id="violeta-dog-svg">
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+      <path d="M13 17C8.5 18 6 24.5 8.5 31.5C10.2 36.2 14.5 38 17 36.5L19 22L13 17Z" fill="currentColor" fill-opacity="0.88"/>
+      <path d="M51 17C55.5 18 58 24.5 55.5 31.5C53.8 36.2 49.5 38 47 36.5L45 22L51 17Z" fill="currentColor" fill-opacity="0.88"/>
+      <path d="M18 22C18 15.5 24.2 12 32 12C39.8 12 46 15.5 46 22C48.5 25.5 49.5 31 47.5 37.5C45.2 45 39.2 50 32 50C24.8 50 18.8 45 16.5 37.5C14.5 31 15.5 25.5 18 22Z" fill="currentColor"/>
+      <path d="M23 36.5C23 32.8 27 30.5 32 30.5C37 30.5 41 32.8 41 36.5C41 41.5 37.2 45.5 32 45.5C26.8 45.5 23 41.5 23 36.5Z" fill="#FFFFFF" fill-opacity="0.92"/>
+      <circle cx="25.5" cy="27.5" r="2.6" fill="#1E1633"/>
+      <circle cx="38.5" cy="27.5" r="2.6" fill="#1E1633"/>
+      <circle cx="26.3" cy="26.6" r="0.9" fill="#FFFFFF"/>
+      <circle cx="39.3" cy="26.6" r="0.9" fill="#FFFFFF"/>
+      <path d="M28.5 34.5C28.5 33.1 30 32.2 32 32.2C34 32.2 35.5 33.1 35.5 34.5C35.5 36.3 33.4 37.8 32 37.8C30.6 37.8 28.5 36.3 28.5 34.5Z" fill="#1E1633"/>
+      <path d="M27.8 40C29.2 41.3 30.8 41.3 32 39.8C33.2 41.3 34.8 41.3 36.2 40" stroke="#1E1633" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+  </template>
+
+  <!-- Barra Superior Global Estilo macOS / iPadOS -->
+  <header class="glass-panel border-b shrink-0 z-40 px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+      <button id="mobile-sidebar-btn" type="button" class="lg:hidden p-2 rounded-xl hover:bg-violet-500/10 text-[var(--text-secondary)] transition shrink-0" aria-label="Abrir biblioteca">
+        <i data-lucide="panel-left" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-violetBrand-600 via-violetBrand-500 to-purple-400 text-white flex items-center justify-center shadow-violet-glow p-1.5" data-dog-emblem></div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-sm sm:text-base tracking-tight">Violeta</span>
+            <span class="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-medium bg-violet-500/15 text-violet-400 border border-violet-500/25">RAG · IA</span>
+          </div>
+          <p class="text-[11px] text-[var(--text-secondary)] hidden 2xl:block">Asistente de Estudio con Citas y Voz</p>
+        </div>
+      </div>
+
+      <!-- Segmented Control Estilo Apple (sin recortes en pantallas medianas) -->
+      <nav id="mode-segmented" aria-label="Modos de estudio" class="hidden md:flex items-center p-1 rounded-2xl border border-[var(--border-hairline)] bg-[var(--segmented-bg)] overflow-x-auto no-scrollbar max-w-full">
+        <button data-mode="chat" type="button" class="mode-btn px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+          <span>Chat</span>
+        </button>
+        <button data-mode="summary" type="button" class="mode-btn px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Resumen</span>
+        </button>
+        <button data-mode="quiz" type="button" class="mode-btn px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+          <span>Quiz</span>
+        </button>
+        <button data-mode="flashcards" type="button" class="mode-btn px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Tarjetas</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Derecha: API Key, Exportar Pack, Cuenta por Correo, Inspector y Tema -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="open-api-modal-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-[var(--border-hairline)] hover:bg-violet-500/10 text-xs font-medium transition flex items-center gap-1.5" title="Configurar Gemini API Key opcional">
+        <span id="api-status-dot" class="w-2 h-2 rounded-full bg-appleGreen"></span>
+        <span id="api-btn-label" class="hidden xl:inline">Gemini Integrado</span>
+        <i data-lucide="key-round" class="w-3.5 h-3.5 text-[var(--text-secondary)] xl:hidden"></i>
+      </button>
+
+      <button id="export-pack-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-[var(--border-hairline)] hover:bg-violet-500/10 text-xs font-semibold transition flex items-center gap-1.5" title="Exportar Pack de Estudio completo (.md)">
+        <i data-lucide="package-check" class="w-3.5 h-3.5 text-violet-400"></i>
+        <span class="hidden 2xl:inline">Exportar (.md)</span>
+      </button>
+
+      <button id="auth-open-btn" type="button" class="px-2.5 py-1.5 rounded-xl border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/20 text-xs font-semibold text-violet-300 transition flex items-center gap-1.5" title="Entrar con tu correo electrónico">
+        <i data-lucide="mail" class="w-3.5 h-3.5 text-violet-400"></i>
+        <span id="auth-btn-label" class="max-w-[96px] truncate hidden sm:inline">Entrar</span>
+      </button>
+
+      <button id="toggle-inspector-btn" type="button" class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border-hairline)] hover:bg-violet-500/10 text-xs font-medium transition" title="Mostrar/ocultar Inspector de Fuentes">
+        <i data-lucide="book-open-check" class="w-3.5 h-3.5 text-violet-400"></i>
+        <span class="hidden xl:inline">Fuentes</span>
+      </button>
+
+      <button id="theme-toggle-btn" type="button" class="p-2 rounded-xl border border-[var(--border-hairline)] hover:bg-violet-500/10 text-[var(--text-secondary)] transition" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema">
+        <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Selector de Modo Móvil y Tablet (< md) -->
+  <div class="md:hidden glass-panel border-b shrink-0 z-30 px-3 py-2 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">
+    <button data-mode="chat" type="button" class="mode-btn flex-1 py-1.5 px-2 rounded-xl text-[11px] font-semibold transition flex items-center justify-center gap-1 shrink-0">
+      <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+      <span>Chat</span>
+    </button>
+    <button data-mode="summary" type="button" class="mode-btn flex-1 py-1.5 px-2 rounded-xl text-[11px] font-semibold transition flex items-center justify-center gap-1 shrink-0">
+      <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+      <span>Resumen</span>
+    </button>
+    <button data-mode="quiz" type="button" class="mode-btn flex-1 py-1.5 px-2 rounded-xl text-[11px] font-semibold transition flex items-center justify-center gap-1 shrink-0">
+      <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+      <span>Quiz</span>
+    </button>
+    <button data-mode="flashcards" type="button" class="mode-btn flex-1 py-1.5 px-2 rounded-xl text-[11px] font-semibold transition flex items-center justify-center gap-1 shrink-0">
+      <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+      <span>Tarjetas</span>
+    </button>
+  </div>
+
+  <!-- Contenedor Principal de 3 Columnas con altura fija y scroll interno -->
+  <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+    <div id="mobile-backdrop" class="fixed inset-x-0 top-16 bottom-0 bg-black/45 backdrop-blur-xs z-20 hidden lg:hidden"></div>
+
+    <!-- 1. PANEL IZQUIERDO: Biblioteca de Apuntes -->
+    <aside id="library-sidebar" class="fixed lg:static top-16 bottom-0 left-0 z-30 lg:z-10 w-80 max-w-[85vw] lg:w-72 xl:w-80 shrink-0 glass-panel border-r flex flex-col min-h-0 overflow-hidden transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
+      <div class="p-4 border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-sm font-bold tracking-tight">Biblioteca de Apuntes</h2>
+          <p id="library-stats" class="text-[11px] text-[var(--text-secondary)]">0 docs · 0 fragmentos</p>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="clear-session-btn" type="button" class="p-1.5 rounded-lg hover:bg-appleRed/10 text-[var(--text-secondary)] hover:text-appleRed transition" title="Limpiar biblioteca y sesión">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+          <button id="close-mobile-sidebar-btn" type="button" class="lg:hidden p-1.5 rounded-lg hover:bg-violet-500/10 text-[var(--text-secondary)]">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Zona de Carga Drag & Drop -->
+      <div class="p-4 space-y-2.5 shrink-0">
+        <label id="dropzone-label" for="pdf-file-input" class="block cursor-pointer rounded-2xl border border-dashed border-violet-500/35 bg-violet-500/[0.06] hover:bg-violet-500/[0.12] p-3.5 text-center transition">
+          <input id="pdf-file-input" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" multiple class="hidden" />
+          <i data-lucide="upload-cloud" class="w-5 h-5 mx-auto mb-1 text-violet-400"></i>
+          <p class="text-xs font-semibold">Subir PDF, TXT o Markdown</p>
+          <p class="text-[11px] text-[var(--text-secondary)]">Arrastra archivos aquí o haz clic</p>
+        </label>
+
+        <button id="load-demo-btn" type="button" class="w-full py-2 px-3 rounded-xl border border-violet-500/30 bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+          <span>Cargar Apuntes Demo (Bases de Datos)</span>
+        </button>
+
+        <!-- Barra de progreso de indexación -->
+        <div id="ingest-progress-wrap" class="hidden space-y-1.5 pt-1">
+          <div class="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+            <span id="ingest-status-text">Procesando documento...</span>
+            <span id="ingest-percent-text" class="font-mono font-semibold text-violet-400">0%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-violet-500/15 overflow-hidden">
+            <div id="ingest-progress-bar" class="h-full w-0 bg-gradient-to-r from-violetBrand-600 to-purple-400 transition-all duration-200 rounded-full"></div>
+          </div>
+        </div>
+
+        <!-- Buscador rápido dentro de la biblioteca -->
+        <div class="relative pt-1">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-[var(--text-secondary)] absolute left-3 top-[13px]"></i>
+          <input id="doc-search-input" type="text" placeholder="Buscar archivo en biblioteca..." class="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs bg-black/[0.03] dark:bg-white/[0.04] border border-[var(--border-hairline)] focus:outline-none focus:ring-2 focus:ring-violet-500/40" />
+        </div>
+      </div>
+
+      <!-- Lista de documentos cargados -->
+      <div id="documents-list" class="flex-1 overflow-y-auto px-4 pb-4 space-y-2">
+        <div id="empty-docs-state" class="text-center py-8 px-3 rounded-2xl border border-dashed border-[var(--border-hairline)] text-[var(--text-secondary)]">
+          <i data-lucide="files" class="w-7 h-7 mx-auto mb-2 opacity-50"></i>
+          <p class="text-xs font-medium">Aún no hay apuntes cargados</p>
+          <p class="text-[11px] mt-1 opacity-75">Sube un PDF, TXT o usa el botón Demo para empezar.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 2. PANEL CENTRAL: Espacio de Estudio -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+      <div class="px-4 sm:px-6 py-2.5 border-b border-[var(--border-hairline)] shrink-0 flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface)]/50">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-violet-400 shrink-0"></span>
+          <span id="active-context-label" class="text-xs font-medium text-[var(--text-secondary)] truncate">
+            Sin documentos activos · Carga un PDF o usa la Demo
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="topk-select" class="text-[11px] text-[var(--text-secondary)] hidden sm:inline">Contexto:</label>
+          <select id="topk-select" class="px-2 py-1 rounded-lg text-[11px] font-mono bg-[var(--bg-surface-solid)] border border-[var(--border-hairline)] focus:outline-none focus:ring-2 focus:ring-violet-500/40">
+            <option value="3">Top 3 fragmentos</option>
+            <option value="5" selected>Top 5 fragmentos</option>
+            <option value="8">Top 8 fragmentos</option>
+          </select>
+
+          <button id="reset-all-btn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-[var(--border-hairline)] hover:bg-violet-500/10 text-[var(--text-secondary)] transition">
+            Limpiar chat
+          </button>
+        </div>
+      </div>
+
+      <!-- VISTA 1: CHAT CON CITAS -->
+      <section id="view-chat" class="flex-1 flex flex-col min-h-0">
+        <div id="chat-messages" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-5">
+          <div id="chat-welcome" class="max-w-2xl mx-auto text-center py-8 space-y-5 animate-spring">
+            <div class="w-16 h-16 rounded-3xl bg-gradient-to-tr from-violetBrand-600 via-violetBrand-500 to-purple-400 text-white flex items-center justify-center mx-auto shadow-violet-glow p-3" data-dog-emblem></div>
+            <div class="space-y-1.5">
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Hola, soy Violeta</h1>
+              <p class="text-xs sm:text-sm text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed">
+                Tu compañera inteligente de estudio. Conversa libremente o sube tus apuntes PDF/TXT para obtener respuestas con citas verificables, voz en español, resúmenes y quizzes.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button id="welcome-demo-btn" type="button" class="px-4 py-2 rounded-2xl bg-violetBrand-600 hover:bg-violetBrand-500 text-white text-xs font-semibold shadow-violet-glow transition flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Probar con Apuntes Demo</span>
+              </button>
+              <button id="welcome-upload-btn" type="button" class="px-4 py-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface-solid)] hover:bg-violet-500/10 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-violet-400"></i>
+                <span>Subir mi PDF / TXT</span>
+              </button>
+            </div>
+
+            <div id="suggested-questions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 text-left"></div>
+          </div>
+        </div>
+
+        <!-- Barra inferior de Chat -->
+        <div class="p-3 sm:px-8 sm:pb-5 border-t border-[var(--border-hairline)] glass-panel">
+          <div class="max-w-3xl mx-auto space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-[var(--text-secondary)] font-medium">Nivel:</span>
+                <div id="tone-selector" class="inline-flex p-0.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--segmented-bg)]">
+                  <button data-tone="simple" type="button" class="tone-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Simple</button>
+                  <button data-tone="tecnico" type="button" class="tone-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Técnico</button>
+                  <button data-tone="examen" type="button" class="tone-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">Modo Examen</button>
+                </div>
+              </div>
+              <span class="text-[11px] text-[var(--text-secondary)] hidden sm:inline">Enter para enviar · Shift+Enter nueva línea</span>
+            </div>
+
+            <form id="chat-form" class="flex items-end gap-2">
+              <textarea id="chat-input" rows="1" placeholder="Conversa con Violeta o pregunta sobre tus apuntes..." class="flex-1 resize-none rounded-2xl px-4 py-3 text-xs sm:text-sm bg-[var(--bg-surface-solid)] border border-[var(--border-hairline)] focus:outline-none focus:ring-2 focus:ring-violet-500/40 max-h-32"></textarea>
+              <button id="chat-send-btn" type="button" class="h-11 px-4 rounded-2xl bg-violetBrand-600 hover:bg-violetBrand-500 text-white font-semibold text-xs sm:text-sm shadow-violet-glow transition flex items-center gap-1.5 shrink-0 cursor-pointer">
+                <span>Enviar</span>
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 2: RESUMEN ESTRUCTURADO -->
+      <section id="view-summary" class="hidden flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold tracking-tight">Resumen Inteligente</h2>
+              <p class="text-xs text-[var(--text-secondary)]">Conceptos clave, ideas principales y glosario extraídos de tus documentos activos.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="speak-summary-btn" type="button" class="hidden px-3 py-2 rounded-xl border border-violet-500/35 bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                <span>Escuchar</span>
+              </button>
+              <button id="download-summary-btn" type="button" class="hidden px-3 py-2 rounded-xl border border-[var(--border-hairline)] hover:bg-violet-500/10 text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-violet-400"></i>
+                <span>Descargar .md</span>
+              </button>
+              <button id="generate-summary-btn" type="button" class="px-4 py-2 rounded-xl bg-violetBrand-600 hover:bg-violetBrand-500 text-white text-xs font-semibold shadow-violet-glow transition flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Generar Resumen</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="summary-content" class="space-y-4">
+            <div class="apple-card rounded-3xl p-8 text-center space-y-2 text-[var(--text-secondary)]">
+              <i data-lucide="book-marked" class="w-8 h-8 mx-auto text-violet-400 opacity-80"></i>
+              <p class="text-sm font-semibold text-[var(--text-primary)]">Aún no has generado un resumen</p>
+              <p class="text-xs max-w-md mx-auto">Pulsa <strong>Generar Resumen</strong> para organizar los temas principales y definiciones de tus documentos.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 3: QUIZ INTERACTIVO -->
+      <section id="view-quiz" class="hidden flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+        <div class="max-w-2xl mx-auto space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold tracking-tight">Quiz de Autoevaluación</h2>
+              <p class="text-xs text-[var(--text-secondary)]">Pon a prueba lo que aprendiste con preguntas basadas en tus apuntes.</p>
+            </div>
+            <button id="generate-quiz-btn" type="button" class="px-4 py-2 rounded-xl bg-violetBrand-600 hover:bg-violetBrand-500 text-white text-xs font-semibold shadow-violet-glow transition flex items-center gap-1.5">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i>
+              <span>Nuevo Quiz</span>
+            </button>
+          </div>
+
+          <div id="quiz-stage" class="space-y-4">
+            <div class="apple-card rounded-3xl p-8 text-center space-y-2 text-[var(--text-secondary)]">
+              <i data-lucide="help-circle" class="w-8 h-8 mx-auto text-violet-400 opacity-80"></i>
+              <p class="text-sm font-semibold text-[var(--text-primary)]">Listo para practicar</p>
+              <p class="text-xs max-w-md mx-auto">Genera un quiz con tus documentos activos para comprobar tu comprensión y repasar errores.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 4: FLASHCARDS 3D -->
+      <section id="view-flashcards" class="hidden flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+        <div class="max-w-xl mx-auto space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold tracking-tight">Tarjetas de Repaso (3D)</h2>
+              <p class="text-xs text-[var(--text-secondary)]">Haz clic en la tarjeta para girar y marca cuáles ya dominas.</p>
+            </div>
+            <button id="generate-flashcards-btn" type="button" class="px-4 py-2 rounded-xl bg-violetBrand-600 hover:bg-violetBrand-500 text-white text-xs font-semibold shadow-violet-glow transition flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              <span>Generar Tarjetas</span>
+            </button>
+          </div>
+
+          <div id="flashcards-stage" class="space-y-4">
+            <div class="apple-card rounded-3xl p-8 text-center space-y-2 text-[var(--text-secondary)]">
+              <i data-lucide="layers" class="w-8 h-8 mx-auto text-violet-400 opacity-80"></i>
+              <p class="text-sm font-semibold text-[var(--text-primary)]">Sin tarjetas generadas todavía</p>
+              <p class="text-xs max-w-md mx-auto">Pulsa <strong>Generar Tarjetas</strong> para crear conceptos clave con respuesta al reverso.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 3. PANEL DERECHO: Inspector de Fuentes y Citas -->
+    <aside id="inspector-panel" class="hidden lg:flex w-80 xl:w-96 shrink-0 glass-panel border-l flex-col">
+      <div class="p-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="quote" class="w-4 h-4 text-violet-400"></i>
+          <h2 class="text-sm font-bold tracking-tight">Inspector de Fuentes</h2>
+        </div>
+        <span id="inspector-badge-count" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-violet-500/15 text-violet-300">0</span>
+      </div>
+
+      <div id="inspector-list" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <div class="rounded-2xl border border-dashed border-[var(--border-hairline)] p-6 text-center text-[var(--text-secondary)] space-y-1.5">
+          <p class="text-xs font-medium">Sin citas seleccionadas</p>
+          <p class="text-[11px] opacity-75">Haz clic en cualquier etiqueta de fuente dentro de una respuesta para ver el fragmento exacto del documento.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toast Flotante Estilo macOS -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modal Estilo Apple: Acceso con Correo Electrónico -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-md">
+    <div class="apple-card w-full max-w-md rounded-3xl p-6 sm:p-7 space-y-5 animate-spring relative">
+      <button id="auth-close-btn" type="button" class="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-[var(--text-secondary)] absolute top-4 right-4 transition" aria-label="Cerrar ventana de acceso">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="text-center space-y-2 pt-1">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-violetBrand-600 via-violetBrand-500 to-purple-400 text-white flex items-center justify-center mx-auto shadow-violet-glow p-2" data-dog-emblem></div>
+        <h2 class="text-xl font-bold tracking-tight">Entrar a Violeta</h2>
+        <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
+          Inicia sesión con tu correo electrónico para identificar tu cuenta y conservar tu progreso.
+        </p>
+      </div>
+
+      <div id="auth-logged-in-box" class="hidden space-y-4">
+        <div class="p-4 rounded-2xl bg-violet-500/10 border border-violet-500/25 space-y-1">
+          <p class="text-[11px] font-mono uppercase tracking-wider text-violet-400 font-semibold">Sesión activa</p>
+          <p id="auth-active-name" class="text-sm font-bold"></p>
+          <p id="auth-active-email" class="text-xs font-mono text-[var(--text-secondary)]"></p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="auth-switch-btn" type="button" class="flex-1 py-2.5 px-4 rounded-xl border border-[var(--border-hairline)] hover:bg-black/5 dark:hover:bg-white/10 text-xs font-semibold transition">
+            Usar otro correo
+          </button>
+          <button id="auth-logout-btn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-appleRed/15 hover:bg-appleRed/25 text-appleRed text-xs font-semibold transition">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+
+      <form id="auth-form" class="space-y-3.5">
+        <div class="space-y-1">
+          <label for="auth-name-input" class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Nombre o apodo</label>
+          <input id="auth-name-input" type="text" placeholder="Ej. Sofía" class="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-black/[0.03] dark:bg-white/[0.05] border border-[var(--border-hairline)] focus:outline-none focus:ring-2 focus:ring-violet-500/40" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="auth-email-input" class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Correo electrónico</label>
+          <input id="auth-email-input" type="email" required placeholder="tu.correo@ejemplo.com" class="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-black/[0.03] dark:bg-white/[0.05] border border-[var(--border-hairline)] focus:outline-none focus:ring-2 focus:ring-violet-500/40" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="auth-pass-input" class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Clave de acceso (opcional)</label>
+          <input id="auth-pass-input" type="password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-black/[0.03] dark:bg-white/[0.05] border border-[var(--border-hairline)] focus:outline-none focus:ring-2 focus:ring-violet-500/40" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-violetBrand-600 hover:bg-violetBrand-500 text-white text-xs sm:text-sm font-semibold shadow-violet-glow transition flex items-center justify-center gap-2">
+          <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
+          <span>Continuar con este correo</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Estilo Apple: Configuración de Gemini API Key -->
+  <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-md">
+    <div class="apple-card w-full max-w-md rounded-3xl p-6 sm:p-7 space-y-5 animate-spring relative">
+      <button id="api-close-btn" type="button" class="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-[var(--text-secondary)] absolute top-4 right-4 transition" aria-label="Cerrar configuración de API">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 text-[11px] font-semibold">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span>Conexión Gemini</span>
+        </div>
+        <h2 class="text-lg font-bold tracking-tight">Configurar Gemini API Key</h2>
+        <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
+          Violeta ya cuenta con conexión integrada a <code class="font-mono text-violet-400">gemini-3-flash-preview</code>. Si deseas usar tu propia clave personal de Google AI Studio, pégala aquí (opcional).
+        </p>
+      </div>
+
+      <form id="api-form" class="space-y-3.5">
+        <div class="space-y-1">
+          <label for="api-key-input" class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Gemini API Key (Opcional)</label>
+          <input id="api-key-input" type="text" autocomplete="off" spellcheck="false" placeholder="AIzaSy... (dejar vacío para usar entorno integrado)" class="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-mono bg-black/[0.03] dark:bg-white/[0.05] border border-[var(--border-hairline)] focus:outline-none focus:ring-2 focus:ring-violet-500/40" />
+        </div>
+
+        <div id="api-test-feedback" class="hidden rounded-2xl p-3 text-xs leading-relaxed border"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button id="api-clear-btn" type="button" class="px-3 py-2 rounded-xl border border-[var(--border-hairline)] hover:bg-appleRed/10 text-xs font-semibold text-appleRed transition">
+            Usar Integrada
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="api-test-btn" type="button" class="px-3.5 py-2 rounded-xl border border-violet-500/35 bg-violet-500/10 hover:bg-violet-500/20 text-violet-300 text-xs font-semibold transition">
+              Probar conexión
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-violetBrand-600 hover:bg-violetBrand-500 text-white text-xs sm:text-sm font-semibold shadow-violet-glow transition">
+              Guardar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const STORAGE_KEY = 'violeta_estudio_session_v2';
+    const API_KEY_STORAGE = 'violeta_gemini_api_key_v2';
+    const GEMINI_TEXT_MODEL = 'gemini-3-flash-preview';
+    const GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+
+    const state = {
+      user: null,
+      apiKey: (localStorage.getItem(API_KEY_STORAGE) || '').trim(),
+      documents: [],
+      chunks: [],
+      messages: [],
+      mode: 'chat',
+      tone: 'simple',
+      topK: 5,
+      docFilter: '',
+      summaryData: null,
+      quizData: null,
+      flashcardsData: null,
+      inspectorSources: [],
+      highlightedSourceId: null,
+      lastQueryTokens: [],
+      activeAudio: null
+    };
+
+    const dom = {
+      modeBtns: document.querySelectorAll('.mode-btn'),
+      views: {
+        chat: document.getElementById('view-chat'),
+        summary: document.getElementById('view-summary'),
+        quiz: document.getElementById('view-quiz'),
+        flashcards: document.getElementById('view-flashcards')
+      },
+      librarySidebar: document.getElementById('library-sidebar'),
+      mobileSidebarBtn: document.getElementById('mobile-sidebar-btn'),
+      closeMobileSidebarBtn: document.getElementById('close-mobile-sidebar-btn'),
+      mobileBackdrop: document.getElementById('mobile-backdrop'),
+      clearSessionBtn: document.getElementById('clear-session-btn'),
+      pdfInput: document.getElementById('pdf-file-input'),
+      dropzoneLabel: document.getElementById('dropzone-label'),
+      loadDemoBtn: document.getElementById('load-demo-btn'),
+      welcomeDemoBtn: document.getElementById('welcome-demo-btn'),
+      welcomeUploadBtn: document.getElementById('welcome-upload-btn'),
+      ingestProgressWrap: document.getElementById('ingest-progress-wrap'),
+      ingestStatusText: document.getElementById('ingest-status-text'),
+      ingestPercentText: document.getElementById('ingest-percent-text'),
+      ingestProgressBar: document.getElementById('ingest-progress-bar'),
+      docSearchInput: document.getElementById('doc-search-input'),
+      documentsList: document.getElementById('documents-list'),
+      emptyDocsState: document.getElementById('empty-docs-state'),
+      libraryStats: document.getElementById('library-stats'),
+      activeContextLabel: document.getElementById('active-context-label'),
+      statusDot: document.getElementById('status-dot'),
+      topkSelect: document.getElementById('topk-select'),
+      resetAllBtn: document.getElementById('reset-all-btn'),
+      chatMessages: document.getElementById('chat-messages'),
+      chatWelcome: document.getElementById('chat-welcome'),
+      suggestedQuestions: document.getElementById('suggested-questions'),
+      toneBtns: document.querySelectorAll('.tone-btn'),
+      chatForm: document.getElementById('chat-form'),
+      chatInput: document.getElementById('chat-input'),
+      chatSendBtn: document.getElementById('chat-send-btn'),
+      generateSummaryBtn: document.getElementById('generate-summary-btn'),
+      speakSummaryBtn: document.getElementById('speak-summary-btn'),
+      downloadSummaryBtn: document.getElementById('download-summary-btn'),
+      summaryContent: document.getElementById('summary-content'),
+      generateQuizBtn: document.getElementById('generate-quiz-btn'),
+      quizStage: document.getElementById('quiz-stage'),
+      generateFlashcardsBtn: document.getElementById('generate-flashcards-btn'),
+      flashcardsStage: document.getElementById('flashcards-stage'),
+      inspectorPanel: document.getElementById('inspector-panel'),
+      toggleInspectorBtn: document.getElementById('toggle-inspector-btn'),
+      inspectorList: document.getElementById('inspector-list'),
+      inspectorBadgeCount: document.getElementById('inspector-badge-count'),
+      exportPackBtn: document.getElementById('export-pack-btn'),
+      themeToggleBtn: document.getElementById('theme-toggle-btn'),
+      themeIcon: document.getElementById('theme-icon'),
+      authModal: document.getElementById('auth-modal'),
+      authOpenBtn: document.getElementById('auth-open-btn'),
+      authBtnLabel: document.getElementById('auth-btn-label'),
+      authCloseBtn: document.getElementById('auth-close-btn'),
+      authForm: document.getElementById('auth-form'),
+      authNameInput: document.getElementById('auth-name-input'),
+      authEmailInput: document.getElementById('auth-email-input'),
+      authPassInput: document.getElementById('auth-pass-input'),
+      authLoggedInBox: document.getElementById('auth-logged-in-box'),
+      authActiveName: document.getElementById('auth-active-name'),
+      authActiveEmail: document.getElementById('auth-active-email'),
+      authSwitchBtn: document.getElementById('auth-switch-btn'),
+      authLogoutBtn: document.getElementById('auth-logout-btn'),
+      apiModal: document.getElementById('api-modal'),
+      openApiModalBtn: document.getElementById('open-api-modal-btn'),
+      apiCloseBtn: document.getElementById('api-close-btn'),
+      apiForm: document.getElementById('api-form'),
+      apiKeyInput: document.getElementById('api-key-input'),
+      apiClearBtn: document.getElementById('api-clear-btn'),
+      apiTestBtn: document.getElementById('api-test-btn'),
+      apiTestFeedback: document.getElementById('api-test-feedback'),
+      apiStatusDot: document.getElementById('api-status-dot'),
+      apiBtnLabel: document.getElementById('api-btn-label'),
+      toastContainer: document.getElementById('toast-container')
+    };
+
+    function mountDogEmblems() {
+      const tpl = document.getElementById('violeta-dog-svg');
+      if (!tpl) return;
+      document.querySelectorAll('[data-dog-emblem]').forEach((el) => {
+        el.innerHTML = '';
+        el.appendChild(tpl.content.cloneNode(true));
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const colorMap = {
+        success: 'border-appleGreen/40 text-appleGreen',
+        error: 'border-appleRed/40 text-appleRed',
+        info: 'border-violet-500/40 text-violet-300'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto apple-card px-4 py-2.5 rounded-2xl border ${colorMap[type] || colorMap.info} text-xs font-semibold flex items-center gap-2 shadow-lg animate-spring`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      dom.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 3600);
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function sanitizeApiKey(raw = '') {
+      return String(raw).trim().replace(/^["']|["']$/g, '').replace(/\s+/g, '');
+    }
+
+    // =========================================================================
+    // CLIENTE GEMINI API CON EXPONENTIAL BACKOFF + STRUCTURED OUTPUT + TTS
+    // =========================================================================
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const res = await fetch(url, options);
+        if (res.ok || (res.status !== 429 && res.status < 500) || attempt === maxRetries) {
+          return res;
+        }
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        delay *= 2;
+      }
+      throw new Error('Tiempo de espera agotado al contactar Gemini.');
+    }
+
+    async function callGemini(systemPrompt, userPrompt, historyMessages = [], options = {}) {
+      const cleanKey = sanitizeApiKey(options.customKey !== undefined ? options.customKey : state.apiKey);
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TEXT_MODEL}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+
+      const contents = [];
+      (historyMessages || []).slice(-8).forEach((m) => {
+        if (m && m.content) {
+          const text = String(m.content).trim();
+          if (!text) return;
+          const role = m.role === 'user' ? 'user' : 'model';
+          if (contents.length > 0 && contents[contents.length - 1].role === role) {
+            contents[contents.length - 1].parts[0].text += `\n${text}`;
+          } else {
+            contents.push({ role, parts: [{ text }] });
+          }
+        }
+      });
+
+      if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+        contents[contents.length - 1].parts[0].text += `\n${userPrompt}`;
+      } else {
+        contents.push({ role: 'user', parts: [{ text: userPrompt }] });
+      }
+
+      const payload = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: {
+          temperature: options.temperature ?? 0.55
+        }
+      };
+
+      if (options.responseSchema) {
+        payload.generationConfig.responseMimeType = 'application/json';
+        payload.generationConfig.responseSchema = options.responseSchema;
+      }
+
+      const res = await fetchWithBackoff(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const rawBody = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(rawBody);
+      } catch {
+        data = null;
+      }
+
+      if (!res.ok) {
+        const apiMsg = data?.error?.message || `HTTP ${res.status}`;
+        throw new Error(apiMsg);
+      }
+
+      const replyText = data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || '')
+        .join('')
+        .trim();
+
+      if (!replyText) {
+        throw new Error('La respuesta de Gemini llegó vacía.');
+      }
+
+      return replyText;
+    }
+
+    // Conversión PCM16 -> WAV para reproducir audio nativo de Gemini TTS
+    function base64ToArrayBuffer(base64) {
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function pcmToWav(pcm16, sampleRate = 24000) {
+      const numChannels = 1;
+      const byteRate = sampleRate * numChannels * 2;
+      const blockAlign = numChannels * 2;
+      const dataSize = pcm16.byteLength;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const target = new Uint8Array(buffer, 44);
+      target.set(new Uint8Array(pcm16.buffer, pcm16.byteOffset, pcm16.byteLength));
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function speakWithVioletaVoice(rawText, triggerBtn = null) {
+      if (state.activeAudio) {
+        state.activeAudio.pause();
+        state.activeAudio = null;
+      }
+
+      const cleanSpeechText = String(rawText || '')
+        .replace(/\[Fuente\s*\d+\]/gi, '')
+        .replace(/[*#_`]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 900);
+
+      if (!cleanSpeechText) return;
+
+      const prevHtml = triggerBtn ? triggerBtn.innerHTML : '';
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.innerHTML = '<span>Generando voz...</span>';
+      }
+
+      try {
+        const cleanKey = sanitizeApiKey(state.apiKey);
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+        const payload = {
+          contents: [{
+            parts: [{ text: `Lee con tono cálido, claro y didáctico en español: ${cleanSpeechText}` }]
+          }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: 'Aoede' }
+              }
+            }
+          },
+          model: GEMINI_TTS_MODEL
+        };
+
+        const res = await fetchWithBackoff(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+        const part = result?.candidates?.[0]?.content?.parts?.[0];
+        const audioData = part?.inlineData?.data;
+        const mimeType = part?.inlineData?.mimeType || '';
+
+        if (!audioData || !mimeType.startsWith('audio/')) {
+          throw new Error('No se recibió audio del servicio TTS.');
+        }
+
+        const rateMatch = mimeType.match(/rate=(\d+)/);
+        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        const pcmData = base64ToArrayBuffer(audioData);
+        const pcm16 = new Int16Array(pcmData);
+        const wavBlob = pcmToWav(pcm16, sampleRate);
+        const audioUrl = URL.createObjectURL(wavBlob);
+
+        const audio = new Audio(audioUrl);
+        state.activeAudio = audio;
+        audio.onended = () => {
+          URL.revokeObjectURL(audioUrl);
+          state.activeAudio = null;
+        };
+        await audio.play();
+        showToast('Reproduciendo lectura de Violeta.', 'success');
+      } catch (err) {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(cleanSpeechText);
+          utter.lang = 'es-ES';
+          window.speechSynthesis.speak(utter);
+          showToast('Reproduciendo con síntesis de voz del navegador.', 'info');
+        } else {
+          showToast(`No se pudo reproducir el audio: ${err.message}`, 'error');
+        }
+      } finally {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.innerHTML = prevHtml;
+          lucide.createIcons({ root: triggerBtn });
+        }
+      }
+    }
+
+    // =========================================================================
+    // TEMA, CUENTA Y CONFIGURACIÓN DE API
+    // =========================================================================
+    function syncThemeIcon() {
+      const isDark = document.documentElement.classList.contains('dark');
+      if (dom.themeIcon) {
+        dom.themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+        lucide.createIcons({ root: dom.themeToggleBtn });
+      }
+    }
+
+    dom.themeToggleBtn.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      syncThemeIcon();
+    });
+
+    function updateAuthUI() {
+      if (state.user && state.user.email) {
+        const label = state.user.name || state.user.email.split('@')[0];
+        dom.authBtnLabel.textContent = label;
+        dom.authLoggedInBox.classList.remove('hidden');
+        dom.authForm.classList.add('hidden');
+        dom.authActiveName.textContent = state.user.name || 'Estudiante';
+        dom.authActiveEmail.textContent = state.user.email;
+      } else {
+        dom.authBtnLabel.textContent = 'Entrar con correo';
+        dom.authLoggedInBox.classList.add('hidden');
+        dom.authForm.classList.remove('hidden');
+      }
+    }
+
+    dom.authOpenBtn.addEventListener('click', () => {
+      updateAuthUI();
+      dom.authModal.classList.remove('hidden');
+      dom.authModal.classList.add('flex');
+    });
+
+    dom.authCloseBtn.addEventListener('click', () => {
+      dom.authModal.classList.add('hidden');
+      dom.authModal.classList.remove('flex');
+    });
+
+    dom.authSwitchBtn.addEventListener('click', () => {
+      dom.authLoggedInBox.classList.add('hidden');
+      dom.authForm.classList.remove('hidden');
+      dom.authEmailInput.value = '';
+      dom.authNameInput.value = '';
+      dom.authPassInput.value = '';
+    });
+
+    dom.authLogoutBtn.addEventListener('click', () => {
+      state.user = null;
+      saveSessionToStorage();
+      updateAuthUI();
+      dom.authModal.classList.add('hidden');
+      dom.authModal.classList.remove('flex');
+      showToast('Sesión cerrada.', 'info');
+    });
+
+    dom.authForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = dom.authEmailInput.value.trim();
+      if (!email) return;
+      const name = dom.authNameInput.value.trim() || email.split('@')[0];
+      state.user = { name, email };
+      saveSessionToStorage();
+      updateAuthUI();
+      dom.authModal.classList.add('hidden');
+      dom.authModal.classList.remove('flex');
+      showToast(`¡Bienvenido/a, ${name}!`, 'success');
+    });
+
+    function updateApiUI() {
+      dom.apiStatusDot.className = 'w-2 h-2 rounded-full bg-appleGreen';
+      dom.apiBtnLabel.textContent = state.apiKey ? 'Gemini Personal' : 'Gemini Integrado';
+    }
+
+    function showApiFeedback(text, ok = true) {
+      dom.apiTestFeedback.classList.remove('hidden', 'border-appleGreen/40', 'bg-appleGreen/10', 'text-appleGreen', 'border-appleRed/40', 'bg-appleRed/10', 'text-appleRed');
+      if (ok) {
+        dom.apiTestFeedback.classList.add('border-appleGreen/40', 'bg-appleGreen/10', 'text-appleGreen');
+      } else {
+        dom.apiTestFeedback.classList.add('border-appleRed/40', 'bg-appleRed/10', 'text-appleRed');
+      }
+      dom.apiTestFeedback.textContent = text;
+    }
+
+    dom.openApiModalBtn.addEventListener('click', () => {
+      dom.apiKeyInput.value = state.apiKey || '';
+      dom.apiTestFeedback.classList.add('hidden');
+      dom.apiModal.classList.remove('hidden');
+      dom.apiModal.classList.add('flex');
+    });
+
+    dom.apiCloseBtn.addEventListener('click', () => {
+      dom.apiModal.classList.add('hidden');
+      dom.apiModal.classList.remove('flex');
+    });
+
+    dom.apiTestBtn.addEventListener('click', async () => {
+      const candidateKey = sanitizeApiKey(dom.apiKeyInput.value);
+      dom.apiTestBtn.disabled = true;
+      dom.apiTestBtn.textContent = 'Probando...';
+      showApiFeedback(`Conectando con ${GEMINI_TEXT_MODEL}...`, true);
+
+      try {
+        const result = await callGemini(
+          'Responde únicamente con: Conexión exitosa.',
+          'Di hola en una palabra.',
+          [],
+          { customKey: candidateKey }
+        );
+        if (candidateKey) {
+          state.apiKey = candidateKey;
+          localStorage.setItem(API_KEY_STORAGE, candidateKey);
+        }
+        updateApiUI();
+        showApiFeedback(`✓ ¡Conectada con ${GEMINI_TEXT_MODEL}! Respuesta: "${result.trim()}"`, true);
+      } catch (err) {
+        showApiFeedback(`✗ Error de conexión: ${err.message}`, false);
+      } finally {
+        dom.apiTestBtn.disabled = false;
+        dom.apiTestBtn.textContent = 'Probar conexión';
+      }
+    });
+
+    dom.apiForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cleaned = sanitizeApiKey(dom.apiKeyInput.value);
+      state.apiKey = cleaned;
+      if (state.apiKey) {
+        localStorage.setItem(API_KEY_STORAGE, state.apiKey);
+        showToast('API Key personal guardada.', 'success');
+      } else {
+        localStorage.removeItem(API_KEY_STORAGE);
+        showToast('Usando conexión Gemini integrada.', 'info');
+      }
+      updateApiUI();
+      dom.apiModal.classList.add('hidden');
+      dom.apiModal.classList.remove('flex');
+    });
+
+    dom.apiClearBtn.addEventListener('click', () => {
+      state.apiKey = '';
+      dom.apiKeyInput.value = '';
+      dom.apiTestFeedback.classList.add('hidden');
+      localStorage.removeItem(API_KEY_STORAGE);
+      updateApiUI();
+      showToast('Restaurada conexión Gemini integrada.', 'info');
+    });
+
+    // =========================================================================
+    // NAVEGACIÓN ENTRE MODOS Y TONOS
+    // =========================================================================
+    function setMode(newMode) {
+      state.mode = newMode;
+      dom.modeBtns.forEach((btn) => {
+        const active = btn.dataset.mode === newMode;
+        btn.classList.toggle('bg-[var(--segmented-active)]', active);
+        btn.classList.toggle('text-violet-400', active);
+        btn.classList.toggle('shadow-sm', active);
+      });
+      Object.entries(dom.views).forEach(([key, view]) => {
+        view.classList.toggle('hidden', key !== newMode);
+      });
+    }
+
+    dom.modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    function setTone(newTone) {
+      state.tone = newTone;
+      dom.toneBtns.forEach((btn) => {
+        const active = btn.dataset.tone === newTone;
+        btn.classList.toggle('bg-[var(--segmented-active)]', active);
+        btn.classList.toggle('text-violet-400', active);
+        btn.classList.toggle('shadow-xs', active);
+      });
+    }
+
+    dom.toneBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setTone(btn.dataset.tone));
+    });
+
+    dom.topkSelect.addEventListener('change', (e) => {
+      state.topK = parseInt(e.target.value, 10) || 5;
+    });
+
+    dom.toggleInspectorBtn.addEventListener('click', () => {
+      dom.inspectorPanel.classList.toggle('hidden');
+      dom.inspectorPanel.classList.toggle('lg:flex');
+    });
+
+    function openMobileSidebar() {
+      dom.librarySidebar.classList.remove('-translate-x-full');
+      dom.mobileBackdrop.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      dom.librarySidebar.classList.add('-translate-x-full');
+      dom.mobileBackdrop.classList.add('hidden');
+    }
+
+    dom.mobileSidebarBtn.addEventListener('click', openMobileSidebar);
+    dom.closeMobileSidebarBtn.addEventListener('click', closeMobileSidebar);
+    dom.mobileBackdrop.addEventListener('click', closeMobileSidebar);
+
+    // =========================================================================
+    // MOTOR DE RECUPERACIÓN HÍBRIDO (BM25 + BIGRAMAS + N-GRAMAS + COBERTURA)
+    // =========================================================================
+    const STOPWORDS = new Set([
+      'de', 'la', 'el', 'los', 'las', 'un', 'una', 'unos', 'unas', 'y', 'o', 'en',
+      'a', 'por', 'para', 'con', 'sin', 'que', 'se', 'es', 'son', 'del', 'al', 'lo',
+      'como', 'más', 'pero', 'su', 'sus', 'le', 'les', 'ya', 'si', 'no', 'este',
+      'esta', 'estos', 'estas', 'ese', 'esa', 'esos', 'esas', 'entre', 'sobre', 'desde',
+      'hasta', 'cuando', 'donde', 'cual', 'cuales', 'porque', 'porqué', 'qué', 'cómo',
+      'cuál', 'cuándo', 'dónde', 'the', 'and', 'of', 'to', 'in', 'is', 'for', 'on', 'with'
+    ]);
+
+    function tokenize(text = '') {
+      return text
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((t) => t.length > 2 && !STOPWORDS.has(t));
+    }
+
+    function buildCharTrigrams(text = '') {
+      const clean = text
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const set = new Set();
+      for (let i = 0; i <= clean.length - 3; i++) {
+        set.add(clean.slice(i, i + 3));
+      }
+      return set;
+    }
+
+    function chunkPageText(docId, fileName, pageNum, rawText, chunkSize = 760, overlap = 150) {
+      const normalized = rawText.replace(/\s+/g, ' ').trim();
+      if (!normalized) return [];
+      const chunks = [];
+      let start = 0;
+      let idx = 1;
+      while (start < normalized.length) {
+        const end = Math.min(start + chunkSize, normalized.length);
+        const sliceText = normalized.slice(start, end).trim();
+        if (sliceText.length > 35) {
+          const tokens = tokenize(sliceText);
+          const termFreq = {};
+          tokens.forEach((tok) => {
+            termFreq[tok] = (termFreq[tok] || 0) + 1;
+          });
+          const bigrams = [];
+          for (let i = 0; i < tokens.length - 1; i++) {
+            bigrams.push(`${tokens[i]}_${tokens[i + 1]}`);
+          }
+          chunks.push({
+            id: `${docId}_p${pageNum}_c${idx++}`,
+            docId,
+            fileName,
+            page: pageNum,
+            text: sliceText,
+            tokens,
+            bigrams,
+            termFreq,
+            charTrigrams: buildCharTrigrams(sliceText)
+          });
+        }
+        if (end >= normalized.length) break;
+        start += Math.max(1, chunkSize - overlap);
+      }
+      return chunks;
+    }
+
+    function retrieveTopChunks(query, k = 5) {
+      const activeDocIds = new Set(state.documents.filter((d) => d.active).map((d) => d.id));
+      const pool = state.chunks.filter((c) => activeDocIds.has(c.docId));
+      if (pool.length === 0) return [];
+
+      // Si el usuario pide una visión general o resumen del documento, muestrear páginas distribuidas
+      if (/\b(resumen|resumir|de que trata|tema principal|ideas principales|panorama|general|todo el documento)\b/i.test(query)) {
+        const step = Math.max(1, Math.floor(pool.length / k));
+        const sampled = [];
+        for (let i = 0; i < pool.length && sampled.length < k; i += step) {
+          sampled.push({
+            ...pool[i],
+            citationIndex: sampled.length + 1,
+            relevancePct: 94 - sampled.length * 3
+          });
+        }
+        return sampled;
+      }
+
+      const qTokens = tokenize(query);
+      const qBigrams = new Set();
+      for (let i = 0; i < qTokens.length - 1; i++) {
+        qBigrams.add(`${qTokens[i]}_${qTokens[i + 1]}`);
+      }
+      const qTrigrams = buildCharTrigrams(query);
+      const avgLen = pool.reduce((acc, c) => acc + c.tokens.length, 0) / Math.max(1, pool.length);
+
+      const scored = pool.map((chunk) => {
+        let bm25 = 0;
+        const k1 = 1.4;
+        const b = 0.75;
+
+        qTokens.forEach((qt) => {
+          const tf = chunk.termFreq[qt] || 0;
+          if (tf > 0) {
+            const df = pool.filter((other) => (other.termFreq[qt] || 0) > 0).length;
+            const idf = Math.log(1 + (pool.length - df + 0.5) / (df + 0.5));
+            const denom = tf + k1 * (1 - b + b * (chunk.tokens.length / Math.max(1, avgLen)));
+            bm25 += idf * ((tf * (k1 + 1)) / denom);
+          }
+        });
+
+        // Re-ranking por coincidencia exacta de bigramas (frases de 2 términos)
+        let bigramBoost = 0;
+        if (qBigrams.size > 0 && Array.isArray(chunk.bigrams)) {
+          chunk.bigrams.forEach((bg) => {
+            if (qBigrams.has(bg)) bigramBoost += 1.4;
+          });
+        }
+
+        const cTrigrams = chunk.charTrigrams instanceof Set ? chunk.charTrigrams : new Set(chunk.charTrigrams || []);
+        let overlapCount = 0;
+        qTrigrams.forEach((tr) => {
+          if (cTrigrams.has(tr)) overlapCount++;
+        });
+        const unionCount = qTrigrams.size + cTrigrams.size - overlapCount;
+        const ngramSim = unionCount > 0 ? overlapCount / unionCount : 0;
+
+        const score = bm25 + bigramBoost + ngramSim * 3.0;
+        return { chunk, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+      const top = scored.slice(0, k);
+      const maxScore = Math.max(...top.map((x) => x.score), 0.001);
+
+      return top.map((item, idx) => ({
+        ...item.chunk,
+        citationIndex: idx + 1,
+        relevancePct: Math.min(99, Math.max(20, Math.round((item.score / maxScore) * 96)))
+      }));
+    }
+
+    // =========================================================================
+    // INGESTA DE DOCUMENTOS (PDF + TXT/MD) Y APUNTES DEMO
+    // =========================================================================
+    async function extractDocumentPages(file) {
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith('.txt') || lower.endsWith('.md') || file.type.startsWith('text/')) {
+        const rawText = await file.text();
+        const sections = rawText.split(/\n{2,}/).filter((s) => s.trim().length > 0);
+        if (sections.length === 0) return [{ page: 1, text: rawText }];
+
+        const pages = [];
+        let buffer = '';
+        let pageNum = 1;
+        for (const sec of sections) {
+          if ((buffer + '\n' + sec).length > 1800 && buffer.length > 0) {
+            pages.push({ page: pageNum++, text: buffer.trim() });
+            buffer = sec;
+          } else {
+            buffer += (buffer ? '\n' : '') + sec;
+          }
+        }
+        if (buffer.trim()) {
+          pages.push({ page: pageNum, text: buffer.trim() });
+        }
+        return pages;
+      }
+
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const pages = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const pageText = content.items.map((item) => item.str).join(' ');
+        pages.push({ page: p, text: pageText });
+      }
+      return pages;
+    }
+
+    async function handleFilesUpload(fileList) {
+      const files = Array.from(fileList || []).filter((f) => {
+        const n = f.name.toLowerCase();
+        return f.type === 'application/pdf' || n.endsWith('.pdf') || n.endsWith('.txt') || n.endsWith('.md') || f.type.startsWith('text/');
+      });
+
+      if (files.length === 0) {
+        showToast('Selecciona archivos PDF, TXT o Markdown válidos.', 'error');
+        return;
+      }
+
+      dom.ingestProgressWrap.classList.remove('hidden');
+      dom.ingestProgressBar.style.width = '5%';
+      dom.ingestPercentText.textContent = '5%';
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        dom.ingestStatusText.textContent = `Indexando ${file.name}...`;
+        try {
+          const pages = await extractDocumentPages(file);
+          const docId = `doc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+          let newChunks = [];
+
+          pages.forEach((pg, pIdx) => {
+            const pgChunks = chunkPageText(docId, file.name, pg.page, pg.text);
+            newChunks = newChunks.concat(pgChunks);
+            const pct = Math.min(100, Math.round(((i + (pIdx + 1) / Math.max(1, pages.length)) / files.length) * 100));
+            dom.ingestProgressBar.style.width = `${pct}%`;
+            dom.ingestPercentText.textContent = `${pct}%`;
+          });
+
+          state.documents.push({
+            id: docId,
+            name: file.name,
+            pages: pages.length,
+            active: true,
+            chunkCount: newChunks.length
+          });
+          state.chunks = state.chunks.concat(newChunks);
+          showToast(`"${file.name}" indexado (${newChunks.length} fragmentos).`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast(`Error al leer "${file.name}".`, 'error');
+        }
+      }
+
+      setTimeout(() => {
+        dom.ingestProgressWrap.classList.add('hidden');
+        dom.ingestProgressBar.style.width = '0%';
+      }, 600);
+
+      renderLibrary();
+      updateContextBanner();
+      renderSuggestedQuestions();
+      saveSessionToStorage();
+    }
+
+    function loadDemoNotes() {
+      const demoDocs = [
+        {
+          id: 'demo_bd_1',
+          name: 'Fundamentos_Bases_de_Datos.pdf',
+          pages: 3,
+          active: true,
+          pagesContent: [
+            {
+              page: 1,
+              text: 'Una base de datos relacional organiza la información en tablas compuestas por filas (tuplas o registros) y columnas (atributos). La clave primaria (Primary Key) identifica de forma única cada registro y no puede ser nula. La clave foránea (Foreign Key) establece vínculos entre tablas manteniendo la integridad referencial.'
+            },
+            {
+              page: 2,
+              text: 'La normalización reduce la redundancia y evita anomalías de inserción, actualización y borrado. La Primera Forma Normal (1FN) exige valores atómicos sin grupos repetitivos. La Segunda Forma Normal (2FN) elimina dependencias parciales respecto a claves primarias compuestas. La Tercera Forma Normal (3FN) elimina dependencias transitivas entre atributos no clave.'
+            },
+            {
+              page: 3,
+              text: 'Las propiedades ACID garantizan transacciones confiables: Atomicidad (todo o nada), Consistencia (transición válida entre estados), Aislamiento (concurrencia controlada) y Durabilidad (cambios persistentes tras commit). Los índices B-Tree aceleran consultas SELECT al reducir el número de lecturas de disco.'
+            }
+          ]
+        }
+      ];
+
+      demoDocs.forEach((doc) => {
+        if (state.documents.some((d) => d.id === doc.id)) return;
+        let docChunks = [];
+        doc.pagesContent.forEach((pg) => {
+          docChunks = docChunks.concat(chunkPageText(doc.id, doc.name, pg.page, pg.text));
+        });
+        state.documents.push({
+          id: doc.id,
+          name: doc.name,
+          pages: doc.pages,
+          active: true,
+          chunkCount: docChunks.length
+        });
+        state.chunks = state.chunks.concat(docChunks);
+      });
+
+      renderLibrary();
+      updateContextBanner();
+      renderSuggestedQuestions();
+      saveSessionToStorage();
+      showToast('Apuntes Demo cargados en Violeta.', 'success');
+    }
+
+    function renderLibrary() {
+      const query = state.docFilter.toLowerCase().trim();
+      const filteredDocs = state.documents.filter((d) => d.name.toLowerCase().includes(query));
+      const activeChunksCount = state.chunks.filter((c) => {
+        const doc = state.documents.find((d) => d.id === c.docId);
+        return doc && doc.active;
+      }).length;
+
+      dom.libraryStats.textContent = `${state.documents.length} doc${state.documents.length === 1 ? '' : 's'} · ${activeChunksCount} fragmentos activos`;
+
+      if (filteredDocs.length === 0) {
+        dom.emptyDocsState.classList.remove('hidden');
+        dom.documentsList.innerHTML = '';
+        dom.documentsList.appendChild(dom.emptyDocsState);
+        return;
+      }
+
+      dom.emptyDocsState.classList.add('hidden');
+      dom.documentsList.innerHTML = filteredDocs.map((doc) => `
+        <div class="apple-card rounded-2xl p-3 flex items-start gap-2.5 transition ${doc.active ? '' : 'opacity-55'}">
+          <input type="checkbox" ${doc.active ? 'checked' : ''} data-toggle-doc="${doc.id}" class="mt-1 rounded accent-violet-600 cursor-pointer" />
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-semibold truncate" title="${escapeHtml(doc.name)}">${escapeHtml(doc.name)}</p>
+            <p class="text-[11px] text-[var(--text-secondary)] font-mono">${doc.pages} pág. · ${doc.chunkCount} frag.</p>
+          </div>
+          <button type="button" data-delete-doc="${doc.id}" class="p-1 rounded-lg hover:bg-appleRed/10 text-[var(--text-secondary)] hover:text-appleRed transition" title="Eliminar archivo">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join('');
+
+      lucide.createIcons({ root: dom.documentsList });
+
+      dom.documentsList.querySelectorAll('[data-toggle-doc]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.dataset.toggleDoc;
+          const target = state.documents.find((d) => d.id === id);
+          if (target) {
+            target.active = e.target.checked;
+            renderLibrary();
+            updateContextBanner();
+            renderSuggestedQuestions();
+            saveSessionToStorage();
+          }
+        });
+      });
+
+      dom.documentsList.querySelectorAll('[data-delete-doc]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.dataset.deleteDoc;
+          state.documents = state.documents.filter((d) => d.id !== id);
+          state.chunks = state.chunks.filter((c) => c.docId !== id);
+          renderLibrary();
+          updateContextBanner();
+          renderSuggestedQuestions();
+          saveSessionToStorage();
+          showToast('Documento eliminado.', 'info');
+        });
+      });
+    }
+
+    function updateContextBanner() {
+      const activeDocs = state.documents.filter((d) => d.active);
+      if (activeDocs.length === 0) {
+        dom.statusDot.className = 'w-2 h-2 rounded-full bg-appleOrange shrink-0';
+        dom.activeContextLabel.textContent = 'Sin documentos activos · Carga un PDF o usa la Demo';
+      } else {
+        dom.statusDot.className = 'w-2 h-2 rounded-full bg-appleGreen shrink-0';
+        const names = activeDocs.map((d) => d.name).join(', ');
+        dom.activeContextLabel.textContent = `Contexto activo (${activeDocs.length}): ${names}`;
+      }
+    }
+
+    function renderSuggestedQuestions() {
+      const activeDocs = state.documents.filter((d) => d.active);
+      const isOnlyDemo = activeDocs.length === 1 && activeDocs[0].id === 'demo_bd_1';
+
+      let suggestions;
+      if (activeDocs.length === 0 || isOnlyDemo) {
+        suggestions = [
+          '¿Cuál es la diferencia entre clave primaria y clave foránea?',
+          'Explícame las formas normales 1FN, 2FN y 3FN',
+          '¿Qué significan las propiedades ACID en bases de datos?',
+          '¿Cómo ayudan los índices B-Tree en las consultas?'
+        ];
+      } else {
+        const firstDocName = activeDocs[0].name;
+        const activeChunks = state.chunks.filter((c) => activeDocs.some((d) => d.id === c.docId));
+        const freq = {};
+        activeChunks.forEach((c) => {
+          c.tokens.forEach((t) => {
+            if (t.length >= 5) freq[t] = (freq[t] || 0) + 1;
+          });
+        });
+        const topKeywords = Object.entries(freq)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 2)
+          .map(([word]) => word);
+
+        suggestions = [
+          `Dame un resumen general de "${firstDocName}"`,
+          topKeywords[0] ? `Explica el concepto de "${topKeywords[0]}" según mis apuntes` : '¿Cuáles son las ideas principales del documento?',
+          topKeywords[1] ? `¿Qué relación tiene "${topKeywords[1]}" con el tema central?` : 'Enumera los puntos más importantes para un examen',
+          'Prepara 3 preguntas clave de repaso sobre este material'
+        ];
+      }
+
+      dom.suggestedQuestions.innerHTML = suggestions.map((q) => `
+        <button type="button" data-suggested-q="${escapeHtml(q)}" class="apple-card rounded-2xl p-3 text-xs font-medium hover:border-violet-500/50 hover:bg-violet-500/[0.05] transition text-left flex items-center justify-between gap-2">
+          <span>${escapeHtml(q)}</span>
+          <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-violet-400 shrink-0"></i>
+        </button>
+      `).join('');
+      lucide.createIcons({ root: dom.suggestedQuestions });
+
+      dom.suggestedQuestions.querySelectorAll('[data-suggested-q]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          dom.chatInput.value = btn.dataset.suggestedQ;
+          sendChatMessage();
+        });
+      });
+    }
+
+    // =========================================================================
+    // INSPECTOR DE FUENTES Y RESALTADO DE PALABRAS CLAVE
+    // =========================================================================
+    function highlightQueryTerms(text, queryTokens = []) {
+      let safe = escapeHtml(text);
+      const uniqueTokens = Array.from(new Set((queryTokens || []).filter((t) => t && t.length > 2)));
+      uniqueTokens.forEach((tok) => {
+        const escapedTok = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${escapedTok}[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ]*)`, 'gi');
+        safe = safe.replace(regex, '<mark class="source-highlight">$1</mark>');
+      });
+      return safe;
+    }
+
+    function renderInspector(sources = [], queryTokens = []) {
+      state.inspectorSources = sources;
+      state.lastQueryTokens = queryTokens;
+      dom.inspectorBadgeCount.textContent = String(sources.length);
+
+      if (!sources || sources.length === 0) {
+        dom.inspectorList.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-[var(--border-hairline)] p-6 text-center text-[var(--text-secondary)] space-y-1.5">
+            <p class="text-xs font-medium">Sin citas seleccionadas</p>
+            <p class="text-[11px] opacity-75">Haz clic en cualquier etiqueta de fuente dentro de una respuesta para ver el fragmento exacto del documento.</p>
+          </div>
+        `;
+        return;
+      }
+
+      dom.inspectorList.innerHTML = sources.map((src) => {
+        const isHighlighted = state.highlightedSourceId === src.id;
+        return `
+          <article id="inspector-card-${src.id}" class="apple-card rounded-2xl p-3.5 space-y-2 transition ${isHighlighted ? 'ring-2 ring-violet-500 bg-violet-500/[0.07]' : ''}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-violet-500/15 text-violet-300">
+                Fuente ${src.citationIndex} · Pág. ${src.page}
+              </span>
+              <span class="text-[11px] font-mono text-[var(--text-secondary)]">${src.relevancePct || 85}% rel.</span>
+            </div>
+            <p class="text-[11px] font-semibold truncate text-[var(--text-secondary)]" title="${escapeHtml(src.fileName)}">${escapeHtml(src.fileName)}</p>
+            <p class="text-xs leading-relaxed">${highlightQueryTerms(src.text, queryTokens)}</p>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function focusSourceInInspector(sourceId, messageSources = []) {
+      if (messageSources && messageSources.length > 0) {
+        state.highlightedSourceId = sourceId;
+        renderInspector(messageSources, state.lastQueryTokens);
+      } else {
+        state.highlightedSourceId = sourceId;
+        renderInspector(state.inspectorSources, state.lastQueryTokens);
+      }
+
+      if (window.innerWidth >= 1024) {
+        dom.inspectorPanel.classList.remove('hidden');
+        dom.inspectorPanel.classList.add('lg:flex');
+      }
+
+      const card = document.getElementById(`inspector-card-${sourceId}`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        showToast('Fuente mostrada en el Inspector derecho.', 'info');
+      }
+    }
+
+    // =========================================================================
+    // MOTOR DE CONVERSACIÓN Y FALLBACK LOCAL
+    // =========================================================================
+    function buildLocalAnswer(question, sources, tone) {
+      if (!sources || !sources.length) {
+        return 'No encontré información en tus documentos activos. Activa o sube un archivo primero.';
+      }
+
+      const qTokens = tokenize(question);
+      const scoredSentences = [];
+
+      sources.forEach((src) => {
+        const sentences = src.text
+          .split(/(?<=[.!?])\s+/)
+          .map((s) => s.trim())
+          .filter((s) => s.length > 20);
+
+        const pool = sentences.length ? sentences : [src.text];
+        pool.forEach((sent) => {
+          const sTokens = tokenize(sent);
+          let overlap = 0;
+          qTokens.forEach((qt) => {
+            if (sTokens.includes(qt)) overlap++;
+          });
+          const score = overlap * 2 + (src.relevancePct || 50) / 50;
+          scoredSentences.push({
+            text: sent,
+            citationIndex: src.citationIndex,
+            page: src.page,
+            score
+          });
+        });
+      });
+
+      scoredSentences.sort((a, b) => b.score - a.score);
+      const selected = [];
+      const seen = new Set();
+
+      for (const item of scoredSentences) {
+        const key = item.text.slice(0, 60);
+        if (!seen.has(key)) {
+          seen.add(key);
+          selected.push(item);
+        }
+        if (selected.length >= 3) break;
+      }
+
+      const introByTone = {
+        simple: 'Esto es lo que dicen tus apuntes de forma sencilla:',
+        tecnico: 'Síntesis técnica extraída directamente de tus documentos:',
+        examen: 'Puntos clave evaluables según tus apuntes:'
+      }[tone] || 'Esto es lo que encontré en tus apuntes:';
+
+      const formattedPoints = selected.map(
+        (item) => `• ${item.text} [Fuente ${item.citationIndex}]`
+      );
+
+      return `${introByTone}\n\n${formattedPoints.join('\n\n')}`;
+    }
+
+    function buildConversationalFallback(rawQuestion, hasActiveDocs) {
+      const clean = rawQuestion
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[¿?¡!.,;:]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!clean) return null;
+
+      const userName = state.user?.name ? `, ${state.user.name}` : '';
+      const docHint = hasActiveDocs
+        ? 'Tengo tus apuntes activos listos por si quieres repasar algún tema.'
+        : 'Cuando quieras estudiar, sube un PDF/TXT o prueba con los Apuntes Demo.';
+
+      if (/\b(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|que tal|que mas|como estas|como andas|todo bien)\b/.test(clean) && clean.split(' ').length <= 8) {
+        return `¡Hola${userName}! 🐶✨ Estoy muy bien, contenta de charlar contigo. ¿Cómo va tu día? ${docHint}`;
+      }
+
+      if (/\b(bien|muy bien|todo bien|genial|excelente|mas o menos|cansado|cansada|estresado|estresada)\b/.test(clean) && clean.split(' ').length <= 8) {
+        if (/\b(cansado|cansada|estresado|estresada)\b/.test(clean)) {
+          return `Te entiendo${userName} 🐾 Tómate un respiro corto y, si quieres, vamos paso a paso con un resumen o tarjetas rápidas para hacerlo más ligero.`;
+        }
+        return `¡Qué alegría escuchar eso${userName}! 🐶 ¿De qué te gustaría hablar hoy o qué tema quieres repasar?`;
+      }
+
+      if (/\b(que haces|para que sirves|como funcionas|quien eres|que puedes hacer|hablame de ti|cuentame)\b/.test(clean)) {
+        return `Soy **Violeta** (**VioletAI**) 🐶, tu compañera de estudio y conversación creada por **Adrián Rincón Barros**, un joven colombiano de 18 años, para ayudar a estudiantes y personas a entender mejor sus temas. Podemos charlar de lo que quieras, organizar ideas, o revisar tus PDFs con citas exactas por página, voz en español, resúmenes, quizzes y tarjetas 3D.`;
+      }
+
+      if (/\b(creador|quien te creo|quien te hizo|quien te programo|quien te desarrollo|adrian|rincon|barros|tu inicio|como naciste|para que fuiste creada|para que te hicieron|por que te llamas|porque te llamas|por que violeta|porque violeta|violetai|pincher|pinscher|perrita|mascota)\b/.test(clean)) {
+        return `¡Qué linda pregunta! 🐶💜 Fui creada por **Adrián Rincón Barros**, un joven colombiano de 18 años que me desarrolló con mucho cariño para ayudar a estudiantes y personas a estudiar, comprender sus apuntes y aprender de forma más fácil.\n\nY mi nombre (**Violeta** / **VioletAI**) tiene una historia súper especial: Adrián se inspiró en su propia perrita mascota llamada **Violeta**, una **pinscher** muy tierna, miedosa y friolenta a la que le encanta ladrar y pasar dormida 😄🐾. ¡Por eso llevo su nombre y su carita de perrita!`;
+      }
+
+      if (/\b(gracias|muchas gracias|mil gracias|te agradezco|perfecto|vale|ok|listo|adios|chao|hasta luego)\b/.test(clean) && clean.split(' ').length <= 6) {
+        return `¡Siempre a la orden${userName}! 🐶💜 Aquí estaré cuando quieras seguir conversando o estudiando.`;
+      }
+
+      return null;
+    }
+
+    function isDocumentRelatedQuery(question, sources) {
+      if (!sources || sources.length === 0) return false;
+      const qTokens = tokenize(question);
+      if (qTokens.length === 0) return false;
+
+      let matchedTokens = 0;
+      qTokens.forEach((qt) => {
+        if (sources.some((s) => (s.termFreq && s.termFreq[qt] > 0))) {
+          matchedTokens++;
+        }
+      });
+
+      const explicitDocWords = /\b(pdf|documento|apunte|apuntes|pagina|resumen|explica|explicame|que es|definicion|diferencia|segun|texto|archivo|tema)\b/i.test(question);
+      return matchedTokens >= 1 || explicitDocWords;
+    }
+
+    async function sendChatMessage() {
+      const question = (dom.chatInput.value || '').trim();
+      if (!question || dom.chatSendBtn.disabled) return;
+
+      const userMsg = { role: 'user', content: question };
+      state.messages.push(userMsg);
+      appendMessageBubble(userMsg);
+      dom.chatInput.value = '';
+      dom.chatSendBtn.disabled = true;
+
+      const typingWrapper = document.createElement('div');
+      typingWrapper.id = 'violeta-typing-indicator';
+      typingWrapper.className = 'flex items-start gap-3 max-w-3xl mx-auto justify-start animate-spring';
+      typingWrapper.innerHTML = `
+        <div class="w-8 h-8 rounded-2xl bg-gradient-to-tr from-violetBrand-600 via-violetBrand-500 to-purple-400 text-white flex items-center justify-center shrink-0 p-1.5 shadow-sm" data-dog-emblem></div>
+        <div class="apple-card rounded-3xl rounded-tl-lg px-4 py-3 text-xs text-[var(--text-secondary)] flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-violet-400 animate-bounce"></span>
+          <span>Violeta está pensando...</span>
+        </div>
+      `;
+      dom.chatMessages.appendChild(typingWrapper);
+      mountDogEmblems();
+      dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+
+      const activeDocs = state.documents.filter((d) => d.active);
+      const hasActiveDocs = activeDocs.length > 0;
+      const candidateSources = hasActiveDocs ? retrieveTopChunks(question, state.topK) : [];
+      const useDocContext = hasActiveDocs && isDocumentRelatedQuery(question, candidateSources);
+
+      const toneGuide = {
+        simple: 'Explica con palabras claras, cercanas y sencillas, usando ejemplos cotidianos si ayuda.',
+        tecnico: 'Usa un lenguaje técnico, preciso, riguroso y bien estructurado.',
+        examen: 'Enfócate en puntos clave, definiciones exactas, posibles preguntas trampa y conceptos evaluables.'
+      }[state.tone];
+
+      let answerText = '';
+      let usedSources = [];
+
+      if (useDocContext) {
+        usedSources = candidateSources;
+        renderInspector(usedSources, tokenize(question));
+      }
+
+      try {
+        const userLabel = state.user?.name ? `El estudiante se llama ${state.user.name}.` : '';
+        const identityContext = `Identidad e historia de Violeta (VioletAI): Fuiste creada por Adrián Rincón Barros, un joven colombiano de 18 años que te desarrolló para ayudar a estudiantes y personas a estudiar, comprender sus apuntes y facilitar su aprendizaje. Te llamas Violeta (VioletAI) porque Adrián se basó en su perrita mascota llamada Violeta, una pinscher muy tierna, miedosa y friolenta a la que le gusta ladrar y pasar dormida. Si te preguntan por tu creador, tu origen, para qué fuiste hecha o por qué te llamas así, cuenta esta historia con calidez y simpatía.`;
+        if (useDocContext) {
+          const contextText = usedSources
+            .map((s) => `[Fuente ${s.citationIndex} | ${s.fileName} | Pág. ${s.page}]: ${s.text}`)
+            .join('\n\n');
+
+          answerText = await callGemini(
+            `Eres Violeta (VioletAI), una tutora y compañera de estudio brillante, amigable y cercana. ${identityContext} ${userLabel} Responde basándote fielmente en los fragmentos de estudio proporcionados y cita siempre las fuentes exactas usando el formato [Fuente 1], [Fuente 2], etc. ${toneGuide}`,
+            `Fragmentos de los apuntes:\n${contextText}\n\nPregunta del estudiante:\n${question}`,
+            state.messages.slice(0, -1)
+          );
+        } else {
+          answerText = await callGemini(
+            `Eres Violeta (VioletAI), una compañera de estudio amigable, empática y conversacional. ${identityContext} ${userLabel} Conversa de forma natural, cálida y útil sobre cualquier tema cotidiano o académico. ${toneGuide}`,
+            question,
+            state.messages.slice(0, -1)
+          );
+        }
+      } catch (err) {
+        console.warn('Fallback local activado:', err.message);
+        answerText = '';
+      } finally {
+        typingWrapper.remove();
+        dom.chatSendBtn.disabled = false;
+      }
+
+      if (!answerText) {
+        const smallTalk = buildConversationalFallback(question, hasActiveDocs);
+        if (smallTalk) {
+          answerText = smallTalk;
+          usedSources = [];
+        } else if (useDocContext) {
+          answerText = buildLocalAnswer(question, usedSources, state.tone);
+        } else if (hasActiveDocs) {
+          usedSources = candidateSources;
+          renderInspector(usedSources, tokenize(question));
+          answerText = `¡Me encanta charlar contigo! 🐶 Aquí tienes lo más cercano que encontré en tus apuntes activos:\n\n${buildLocalAnswer(question, usedSources, state.tone)}`;
+        } else {
+          answerText = `¡Te escucho${state.user?.name ? ', ' + state.user.name : ''}! 🐶💜 Podemos seguir conversando de lo que quieras, o puedes subir un PDF/TXT en la barra izquierda para estudiar juntos.`;
+        }
+      }
+
+      const assistantMsg = { role: 'assistant', content: answerText, sources: usedSources };
+      state.messages.push(assistantMsg);
+      appendMessageBubble(assistantMsg);
+      saveSessionToStorage();
+      dom.chatInput.focus();
+    }
+
+    dom.chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendChatMessage();
+    });
+
+    dom.chatSendBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      sendChatMessage();
+    });
+
+    dom.chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChatMessage();
+      }
+    });
+
+    function formatAnswerWithCitations(rawText, sources = []) {
+      let html = escapeHtml(rawText)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br />');
+
+      html = html.replace(/\[Fuente\s*(\d+)\]/gi, (match, numStr) => {
+        const idx = parseInt(numStr, 10);
+        const src = sources.find((s) => s.citationIndex === idx);
+        if (!src) return match;
+        return `<button type="button" class="citation-pill" data-cite-source-id="${escapeHtml(src.id)}">Fuente ${idx} · P.${src.page}</button>`;
+      });
+
+      return html;
+    }
+
+    function appendMessageBubble(msg) {
+      if (dom.chatWelcome) {
+        dom.chatWelcome.classList.add('hidden');
+      }
+
+      const isUser = msg.role === 'user';
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex items-start gap-3 max-w-3xl mx-auto animate-spring ${isUser ? 'justify-end' : 'justify-start'}`;
+
+      if (isUser) {
+        wrapper.innerHTML = `
+          <div class="max-w-[82%] rounded-3xl rounded-tr-lg px-4 py-3 bg-violetBrand-600 text-white text-xs sm:text-sm leading-relaxed shadow-violet-glow">
+            ${escapeHtml(msg.content).replace(/\n/g, '<br />')}
+          </div>
+        `;
+      } else {
+        const sources = Array.isArray(msg.sources) ? msg.sources : [];
+        const formattedHtml = formatAnswerWithCitations(msg.content, sources);
+        const sourceBadges = sources.length
+          ? sources.map((s) => `
+              <button type="button" class="citation-pill" data-cite-source-id="${escapeHtml(s.id)}">
+                Fuente ${s.citationIndex} · P.${s.page}
+              </button>
+            `).join('')
+          : '';
+
+        wrapper.innerHTML = `
+          <div class="w-8 h-8 rounded-2xl bg-gradient-to-tr from-violetBrand-600 via-violetBrand-500 to-purple-400 text-white flex items-center justify-center shrink-0 p-1.5 shadow-sm" data-dog-emblem></div>
+          <div class="max-w-[85%] apple-card rounded-3xl rounded-tl-lg px-4 py-3.5 text-xs sm:text-sm leading-relaxed">
+            <div>${formattedHtml}</div>
+            <div class="pt-2.5 mt-2.5 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${sources.length ? `<span class="text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)] mr-1">Citas:</span>${sourceBadges}` : '<span class="text-[10px] font-mono text-[var(--text-secondary)]">Violeta IA</span>'}
+              </div>
+              <button type="button" data-speak-msg class="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-violet-500/15 text-[11px] font-semibold text-violet-400 transition" title="Escuchar respuesta en voz alta">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                <span>Escuchar</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      dom.chatMessages.appendChild(wrapper);
+      mountDogEmblems();
+      lucide.createIcons({ root: wrapper });
+
+      const msgSources = Array.isArray(msg.sources) ? msg.sources : [];
+      wrapper.querySelectorAll('[data-cite-source-id]').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          focusSourceInInspector(pill.dataset.citeSourceId, msgSources);
+        });
+      });
+
+      const speakBtn = wrapper.querySelector('[data-speak-msg]');
+      if (speakBtn) {
+        speakBtn.addEventListener('click', () => speakWithVioletaVoice(msg.content, speakBtn));
+      }
+
+      dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+    }
+
+    function renderChatHistory() {
+      Array.from(dom.chatMessages.children).forEach((child) => {
+        if (child.id !== 'chat-welcome') child.remove();
+      });
+
+      if (!state.messages || state.messages.length === 0) {
+        if (dom.chatWelcome) dom.chatWelcome.classList.remove('hidden');
+        return;
+      }
+
+      if (dom.chatWelcome) dom.chatWelcome.classList.add('hidden');
+      state.messages.forEach((m) => appendMessageBubble(m));
+    }
+
+    // =========================================================================
+    // RESUMEN, QUIZ Y FLASHCARDS CON STRUCTURED OUTPUT (RESPONSE SCHEMA)
+    // =========================================================================
+    function renderSummaryView(data) {
+      if (!data) return;
+      dom.downloadSummaryBtn.classList.remove('hidden');
+      dom.speakSummaryBtn.classList.remove('hidden');
+      dom.summaryContent.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 animate-spring">
+          <div class="apple-card rounded-3xl p-5 space-y-2.5">
+            <h3 class="text-sm font-bold flex items-center gap-2 text-violet-400">
+              <i data-lucide="lightbulb" class="w-4 h-4"></i>
+              <span>Ideas Principales</span>
+            </h3>
+            <ul class="space-y-2 text-xs leading-relaxed list-disc pl-4">
+              ${data.ideas.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div class="apple-card rounded-3xl p-5 space-y-2.5">
+            <h3 class="text-sm font-bold flex items-center gap-2 text-violet-400">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+              <span>Conceptos & Glosario</span>
+            </h3>
+            <div class="space-y-2 text-xs leading-relaxed">
+              ${data.glossary.map((g) => `<p><strong>${escapeHtml(g.term)}:</strong> ${escapeHtml(g.def)}</p>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons({ root: dom.summaryContent });
+    }
+
+    dom.speakSummaryBtn.addEventListener('click', () => {
+      if (!state.summaryData) return;
+      const speech = `Ideas principales: ${state.summaryData.ideas.join('. ')}. Glosario clave: ${state.summaryData.glossary.map((g) => `${g.term}: ${g.def}`).join('. ')}`;
+      speakWithVioletaVoice(speech, dom.speakSummaryBtn);
+    });
+
+    dom.generateSummaryBtn.addEventListener('click', async () => {
+      const activeChunks = state.chunks.filter((c) => state.documents.find((d) => d.id === c.docId && d.active));
+      if (!activeChunks.length) {
+        showToast('Activa o carga un documento primero.', 'error');
+        return;
+      }
+
+      const prevHtml = dom.generateSummaryBtn.innerHTML;
+      dom.generateSummaryBtn.disabled = true;
+      dom.generateSummaryBtn.innerHTML = '<span>Generando...</span>';
+
+      const sample = activeChunks.slice(0, 10).map((c) => `(Pág. ${c.page}) ${c.text}`).join('\n');
+      let data = null;
+
+      try {
+        const raw = await callGemini(
+          'Eres un sintetizador académico experto. Extrae las ideas principales y un glosario claro en español a partir de los apuntes.',
+          `Resume estos apuntes:\n${sample}`,
+          [],
+          {
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                ideas: { type: 'ARRAY', items: { type: 'STRING' } },
+                glossary: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      term: { type: 'STRING' },
+                      def: { type: 'STRING' }
+                    },
+                    required: ['term', 'def']
+                  }
+                }
+              },
+              required: ['ideas', 'glossary']
+            }
+          }
+        );
+        if (raw) {
+          data = JSON.parse(raw);
+        }
+      } catch {
+        data = null;
+      } finally {
+        dom.generateSummaryBtn.disabled = false;
+        dom.generateSummaryBtn.innerHTML = prevHtml;
+        lucide.createIcons({ root: dom.generateSummaryBtn });
+      }
+
+      if (!data || !Array.isArray(data.ideas)) {
+        data = {
+          ideas: activeChunks.slice(0, 4).map((c) => `${c.text.slice(0, 145).trim()}... (Pág. ${c.page})`),
+          glossary: [
+            { term: 'Fragmento clave', def: activeChunks[0].text.slice(0, 120).trim() + '...' },
+            { term: 'Referencia de estudio', def: 'Revisa el inspector de fuentes para consultar cada página exacta.' }
+          ]
+        };
+      }
+
+      state.summaryData = data;
+      renderSummaryView(data);
+      saveSessionToStorage();
+      showToast('Resumen listo.', 'success');
+    });
+
+    dom.downloadSummaryBtn.addEventListener('click', () => {
+      if (!state.summaryData) return;
+      const md = [
+        '# Resumen de Estudio — Violeta',
+        '',
+        '## Ideas Principales',
+        ...state.summaryData.ideas.map((i) => `- ${i}`),
+        '',
+        '## Glosario',
+        ...state.summaryData.glossary.map((g) => `- **${g.term}:** ${g.def}`)
+      ].join('\n');
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'resumen-violeta.md';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function buildFallbackQuiz(chunks) {
+      const slice = chunks.slice(0, 4);
+      return slice.map((c, idx) => {
+        const snippet = c.text.slice(0, 110).trim();
+        return {
+          id: idx,
+          question: `Según la página ${c.page} de ${c.fileName}, ¿qué afirmación corresponde a tus apuntes?`,
+          options: [
+            snippet + (snippet.length >= 110 ? '...' : ''),
+            'El documento indica que no se requiere validación ni estructura de datos.',
+            'Los apuntes establecen que se deben omitir las claves y referencias.',
+            'El texto señala que la información es puramente aleatoria sin reglas.'
+          ],
+          correctIndex: 0,
+          explanation: `Extraído de ${c.fileName} (Pág. ${c.page}).`
+        };
+      });
+    }
+
+    function renderQuizStage() {
+      const qData = state.quizData;
+      if (!qData || !qData.questions.length) return;
+
+      const list = qData.reviewWrongOnly
+        ? qData.questions.filter((q) => qData.answers[q.id] !== undefined && qData.answers[q.id] !== q.correctIndex)
+        : qData.questions;
+
+      if (list.length === 0) {
+        dom.quizStage.innerHTML = `
+          <div class="apple-card rounded-3xl p-7 text-center space-y-3 animate-spring">
+            <p class="text-base font-bold text-appleGreen">¡No tienes preguntas falladas para repasar!</p>
+            <button id="quiz-all-btn" type="button" class="px-4 py-2 rounded-xl bg-violetBrand-600 text-white text-xs font-semibold">Volver al Quiz completo</button>
+          </div>
+        `;
+        document.getElementById('quiz-all-btn')?.addEventListener('click', () => {
+          qData.reviewWrongOnly = false;
+          qData.currentIndex = 0;
+          renderQuizStage();
+        });
+        return;
+      }
+
+      const idx = Math.min(qData.currentIndex, list.length - 1);
+      const item = list[idx];
+      const userPick = qData.answers[item.id];
+      const answered = userPick !== undefined;
+      const wrongIds = qData.questions.filter((q) => qData.answers[q.id] !== undefined && qData.answers[q.id] !== q.correctIndex).map((q) => q.id);
+      const allAnswered = qData.questions.every((q) => qData.answers[q.id] !== undefined);
+
+      dom.quizStage.innerHTML = `
+        <div class="apple-card rounded-3xl p-6 space-y-4 animate-spring">
+          <div class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+            <span class="font-mono font-semibold text-violet-400">Pregunta ${idx + 1} de ${list.length}${qData.reviewWrongOnly ? ' (Repaso de errores)' : ''}</span>
+            <span>Aciertos: ${qData.questions.filter((q) => qData.answers[q.id] === q.correctIndex).length}/${qData.questions.length}</span>
+          </div>
+
+          <p class="text-sm sm:text-base font-semibold leading-snug">${escapeHtml(item.question)}</p>
+
+          <div class="space-y-2">
+            ${item.options.map((opt, oIdx) => {
+              let cls = 'border-[var(--border-hairline)] hover:bg-violet-500/10';
+              if (answered) {
+                if (oIdx === item.correctIndex) cls = 'border-appleGreen bg-appleGreen/15 text-appleGreen font-semibold';
+                else if (oIdx === userPick) cls = 'border-appleRed bg-appleRed/15 text-appleRed';
+              }
+              return `<button type="button" data-opt-idx="${oIdx}" class="w-full text-left p-3 rounded-2xl border text-xs sm:text-sm transition ${cls}">${escapeHtml(opt)}</button>`;
+            }).join('')}
+          </div>
+
+          ${answered ? `
+            <div class="p-3.5 rounded-2xl bg-violet-500/10 border border-violet-500/25 text-xs space-y-1">
+              <p class="font-semibold text-violet-300">${userPick === item.correctIndex ? '¡Correcto!' : 'Revisa este punto:'}</p>
+              <p class="text-[var(--text-secondary)]">${escapeHtml(item.explanation)}</p>
+            </div>
+          ` : ''}
+
+          <div class="flex items-center justify-between pt-2 gap-2 flex-wrap">
+            <button id="quiz-prev-btn" type="button" ${idx === 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-[var(--border-hairline)] text-xs font-semibold disabled:opacity-40">Anterior</button>
+
+            <div class="flex items-center gap-2">
+              ${(allAnswered && wrongIds.length > 0 && !qData.reviewWrongOnly) ? `
+                <button id="quiz-wrong-btn" type="button" class="px-3 py-1.5 rounded-xl bg-appleOrange/15 text-appleOrange text-xs font-semibold">Repasar errores (${wrongIds.length})</button>
+              ` : ''}
+              <button id="quiz-next-btn" type="button" ${idx >= list.length - 1 ? 'disabled' : ''} class="px-3.5 py-1.5 rounded-xl bg-violetBrand-600 text-white text-xs font-semibold disabled:opacity-40">Siguiente</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      dom.quizStage.querySelectorAll('[data-opt-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (qData.answers[item.id] !== undefined) return;
+          qData.answers[item.id] = parseInt(btn.dataset.optIdx, 10);
+          saveSessionToStorage();
+          renderQuizStage();
+        });
+      });
+
+      document.getElementById('quiz-prev-btn')?.addEventListener('click', () => {
+        qData.currentIndex = Math.max(0, qData.currentIndex - 1);
+        renderQuizStage();
+      });
+
+      document.getElementById('quiz-next-btn')?.addEventListener('click', () => {
+        qData.currentIndex = Math.min(list.length - 1, qData.currentIndex + 1);
+        renderQuizStage();
+      });
+
+      document.getElementById('quiz-wrong-btn')?.addEventListener('click', () => {
+        qData.reviewWrongOnly = true;
+        qData.currentIndex = 0;
+        renderQuizStage();
+      });
+    }
+
+    dom.generateQuizBtn.addEventListener('click', async () => {
+      const activeChunks = state.chunks.filter((c) => state.documents.find((d) => d.id === c.docId && d.active));
+      if (!activeChunks.length) {
+        showToast('Activa o carga un documento primero.', 'error');
+        return;
+      }
+
+      const prevHtml = dom.generateQuizBtn.innerHTML;
+      dom.generateQuizBtn.disabled = true;
+      dom.generateQuizBtn.innerHTML = '<span>Creando quiz...</span>';
+
+      let questions = null;
+      try {
+        const sample = activeChunks.slice(0, 8).map((c) => `(Pág. ${c.page}) ${c.text}`).join('\n');
+        const raw = await callGemini(
+          'Crea 4 preguntas de opción múltiple (4 opciones cada una, correctIndex de 0 a 3) basadas exclusivamente en los apuntes.',
+          `Crea un quiz de estos apuntes:\n${sample}`,
+          [],
+          {
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                questions: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      question: { type: 'STRING' },
+                      options: { type: 'ARRAY', items: { type: 'STRING' } },
+                      correctIndex: { type: 'INTEGER' },
+                      explanation: { type: 'STRING' }
+                    },
+                    required: ['question', 'options', 'correctIndex', 'explanation']
+                  }
+                }
+              },
+              required: ['questions']
+            }
+          }
+        );
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.questions) && parsed.questions.length) {
+            questions = parsed.questions.map((q, i) => ({ ...q, id: i }));
+          }
+        }
+      } catch {
+        questions = null;
+      } finally {
+        dom.generateQuizBtn.disabled = false;
+        dom.generateQuizBtn.innerHTML = prevHtml;
+        lucide.createIcons({ root: dom.generateQuizBtn });
+      }
+
+      if (!questions) {
+        questions = buildFallbackQuiz(activeChunks);
+      }
+
+      state.quizData = {
+        questions,
+        answers: {},
+        currentIndex: 0,
+        reviewWrongOnly: false
+      };
+      saveSessionToStorage();
+      renderQuizStage();
+      showToast('Quiz generado.', 'success');
+    });
+
+    function renderFlashcardsStage() {
+      const fc = state.flashcardsData;
+      if (!fc || !fc.cards.length) return;
+
+      const card = fc.cards[fc.index] || fc.cards[0];
+      const mastered = !!fc.mastered[card.id];
+
+      dom.flashcardsStage.innerHTML = `
+        <div class="space-y-4 animate-spring">
+          <div class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+            <span class="font-mono font-semibold text-violet-400">Tarjeta ${fc.index + 1} de ${fc.cards.length}</span>
+            <span>Dominadas: ${Object.values(fc.mastered).filter(Boolean).length}/${fc.cards.length}</span>
+          </div>
+
+          <div id="fc-card-trigger" class="flashcard-perspective cursor-pointer">
+            <div id="fc-inner" class="flashcard-inner ${fc.flipped ? 'is-flipped' : ''}">
+              <div class="flashcard-face apple-card rounded-3xl p-7 min-h-[210px] flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-violet-400">Frente · Toca para girar</span>
+                  <button type="button" id="fc-speak-btn" class="p-1.5 rounded-lg hover:bg-violet-500/15 text-violet-400 transition" title="Escuchar tarjeta">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <p class="text-base sm:text-lg font-bold text-center my-4">${escapeHtml(card.front)}</p>
+                <span class="text-[11px] text-[var(--text-secondary)] text-center">${escapeHtml(card.meta || '')}</span>
+              </div>
+
+              <div class="flashcard-face flashcard-back apple-card rounded-3xl p-7 min-h-[210px] flex flex-col justify-between absolute inset-0 border-violet-500/40">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-violet-400">Reverso · Respuesta</span>
+                <p class="text-xs sm:text-sm leading-relaxed text-center my-3">${escapeHtml(card.back)}</p>
+                <span class="text-[11px] text-[var(--text-secondary)] text-center">Toca para volver al frente</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <button id="fc-prev" type="button" class="px-3.5 py-2 rounded-xl border border-[var(--border-hairline)] text-xs font-semibold">Anterior</button>
+            <button id="fc-master" type="button" class="px-3.5 py-2 rounded-xl ${mastered ? 'bg-appleGreen/20 text-appleGreen' : 'bg-violet-500/15 text-violet-300'} text-xs font-semibold">
+              ${mastered ? '✓ Dominada' : 'Marcar dominada'}
+            </button>
+            <button id="fc-next" type="button" class="px-3.5 py-2 rounded-xl bg-violetBrand-600 text-white text-xs font-semibold">Siguiente</button>
+          </div>
+        </div>
+      `;
+
+      lucide.createIcons({ root: dom.flashcardsStage });
+
+      document.getElementById('fc-speak-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        speakWithVioletaVoice(`${card.front}. ${card.back}`);
+      });
+
+      document.getElementById('fc-card-trigger').addEventListener('click', () => {
+        fc.flipped = !fc.flipped;
+        document.getElementById('fc-inner').classList.toggle('is-flipped', fc.flipped);
+      });
+
+      document.getElementById('fc-prev').addEventListener('click', () => {
+        fc.flipped = false;
+        fc.index = (fc.index - 1 + fc.cards.length) % fc.cards.length;
+        renderFlashcardsStage();
+      });
+
+      document.getElementById('fc-next').addEventListener('click', () => {
+        fc.flipped = false;
+        fc.index = (fc.index + 1) % fc.cards.length;
+        renderFlashcardsStage();
+      });
+
+      document.getElementById('fc-master').addEventListener('click', () => {
+        fc.mastered[card.id] = !fc.mastered[card.id];
+        saveSessionToStorage();
+        renderFlashcardsStage();
+      });
+    }
+
+    dom.generateFlashcardsBtn.addEventListener('click', async () => {
+      const activeChunks = state.chunks.filter((c) => state.documents.find((d) => d.id === c.docId && d.active));
+      if (!activeChunks.length) {
+        showToast('Activa o carga un documento primero.', 'error');
+        return;
+      }
+
+      const prevHtml = dom.generateFlashcardsBtn.innerHTML;
+      dom.generateFlashcardsBtn.disabled = true;
+      dom.generateFlashcardsBtn.innerHTML = '<span>Creando tarjetas...</span>';
+
+      let cards = null;
+      try {
+        const sample = activeChunks.slice(0, 8).map((c) => `(Pág. ${c.page} - ${c.fileName}) ${c.text}`).join('\n');
+        const raw = await callGemini(
+          'Crea 6 tarjetas de estudio (flashcards) con una pregunta o concepto breve en "front", la explicación clara en "back" y la página/archivo en "meta".',
+          `Crea flashcards de estos apuntes:\n${sample}`,
+          [],
+          {
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                cards: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      front: { type: 'STRING' },
+                      back: { type: 'STRING' },
+                      meta: { type: 'STRING' }
+                    },
+                    required: ['front', 'back', 'meta']
+                  }
+                }
+              },
+              required: ['cards']
+            }
+          }
+        );
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.cards) && parsed.cards.length) {
+            cards = parsed.cards.map((c, i) => ({ ...c, id: i }));
+          }
+        }
+      } catch {
+        cards = null;
+      } finally {
+        dom.generateFlashcardsBtn.disabled = false;
+        dom.generateFlashcardsBtn.innerHTML = prevHtml;
+        lucide.createIcons({ root: dom.generateFlashcardsBtn });
+      }
+
+      if (!cards) {
+        cards = activeChunks.slice(0, 6).map((c, i) => ({
+          id: i,
+          front: `Concepto clave · Pág. ${c.page}`,
+          back: c.text,
+          meta: c.fileName
+        }));
+      }
+
+      state.flashcardsData = {
+        cards,
+        index: 0,
+        flipped: false,
+        mastered: {}
+      };
+      saveSessionToStorage();
+      renderFlashcardsStage();
+      showToast('Tarjetas de repaso creadas.', 'success');
+    });
+
+    // =========================================================================
+    // EXPORTAR PACK COMPLETO EN MARKDOWN
+    // =========================================================================
+    dom.exportPackBtn.addEventListener('click', () => {
+      const lines = [
+        '# Pack de Estudio — Violeta',
+        state.user ? `Usuario: ${state.user.name} (${state.user.email})` : 'Usuario: Invitado',
+        `Documentos: ${state.documents.map((d) => d.name).join(', ') || 'Ninguno'}`,
+        '',
+        '## Conversación',
+        ...state.messages.map((m) => `**${m.role === 'user' ? 'Tú' : 'Violeta'}:** ${m.content}\n`)
+      ];
+      if (state.summaryData) {
+        lines.push('## Resumen', ...state.summaryData.ideas.map((i) => `- ${i}`), '');
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pack-estudio-violeta.md';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Pack de estudio exportado (.md).', 'success');
+    });
+
+    // =========================================================================
+    // PERSISTENCIA Y REINICIO
+    // =========================================================================
+    function saveSessionToStorage() {
+      try {
+        const snapshot = {
+          user: state.user,
+          documents: state.documents,
+          chunks: state.chunks.map((c) => ({
+            ...c,
+            charTrigrams: Array.from(c.charTrigrams || [])
+          })),
+          messages: state.messages,
+          tone: state.tone,
+          topK: state.topK,
+          summaryData: state.summaryData,
+          quizData: state.quizData,
+          flashcardsData: state.flashcardsData
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (err) {
+        console.warn('No se pudo guardar la sesión:', err);
+      }
+    }
+
+    function restoreSessionFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.user) {
+          state.user = data.user;
+          updateAuthUI();
+        }
+        if (Array.isArray(data.documents)) {
+          state.documents = data.documents;
+        }
+        if (Array.isArray(data.chunks)) {
+          state.chunks = data.chunks.map((c) => ({
+            ...c,
+            charTrigrams: new Set(c.charTrigrams || [])
+          }));
+        }
+        if (Array.isArray(data.messages)) {
+          state.messages = data.messages;
+        }
+        if (data.tone) setTone(data.tone);
+        if (data.topK) {
+          state.topK = data.topK;
+          dom.topkSelect.value = String(data.topK);
+        }
+        if (data.summaryData) {
+          state.summaryData = data.summaryData;
+          renderSummaryView(data.summaryData);
+        }
+        if (data.quizData) {
+          state.quizData = data.quizData;
+          renderQuizStage();
+        }
+        if (data.flashcardsData) {
+          state.flashcardsData = data.flashcardsData;
+          renderFlashcardsStage();
+        }
+        renderLibrary();
+        updateContextBanner();
+        renderSuggestedQuestions();
+        renderChatHistory();
+      } catch (err) {
+        console.warn('Error al restaurar sesión:', err);
+      }
+    }
+
+    function clearAllSession() {
+      localStorage.removeItem(STORAGE_KEY);
+      state.documents = [];
+      state.chunks = [];
+      state.messages = [];
+      state.summaryData = null;
+      state.quizData = null;
+      state.flashcardsData = null;
+      state.inspectorSources = [];
+      dom.downloadSummaryBtn.classList.add('hidden');
+      dom.speakSummaryBtn.classList.add('hidden');
+      dom.summaryContent.innerHTML = `
+        <div class="apple-card rounded-3xl p-8 text-center space-y-2 text-[var(--text-secondary)]">
+          <i data-lucide="book-marked" class="w-8 h-8 mx-auto text-violet-400 opacity-80"></i>
+          <p class="text-sm font-semibold text-[var(--text-primary)]">Aún no has generado un resumen</p>
+          <p class="text-xs max-w-md mx-auto">Pulsa <strong>Generar Resumen</strong> para organizar los temas principales y definiciones de tus documentos.</p>
+        </div>
+      `;
+      renderLibrary();
+      updateContextBanner();
+      renderSuggestedQuestions();
+      renderChatHistory();
+      renderInspector([]);
+      lucide.createIcons();
+      showToast('Biblioteca y sesión limpiadas.', 'info');
+    }
+
+    if (dom.pdfInput) {
+      dom.pdfInput.addEventListener('change', (e) => handleFilesUpload(e.target.files));
+    }
+    if (dom.welcomeUploadBtn && dom.pdfInput) {
+      dom.welcomeUploadBtn.addEventListener('click', () => dom.pdfInput.click());
+    }
+
+    if (dom.dropzoneLabel) {
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dom.dropzoneLabel.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dom.dropzoneLabel.classList.add('border-violet-500', 'bg-violet-500/15');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        dom.dropzoneLabel.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dom.dropzoneLabel.classList.remove('border-violet-500', 'bg-violet-500/15');
+        });
+      });
+
+      dom.dropzoneLabel.addEventListener('drop', (e) => {
+        if (e.dataTransfer?.files?.length) {
+          handleFilesUpload(e.dataTransfer.files);
+        }
+      });
+    }
+
+    dom.loadDemoBtn.addEventListener('click', () => {
+      loadDemoNotes();
+      closeMobileSidebar();
+    });
+
+    dom.welcomeDemoBtn.addEventListener('click', () => {
+      loadDemoNotes();
+    });
+
+    dom.docSearchInput.addEventListener('input', (e) => {
+      state.docFilter = e.target.value;
+      renderLibrary();
+    });
+
+    dom.clearSessionBtn.addEventListener('click', clearAllSession);
+
+    dom.resetAllBtn.addEventListener('click', () => {
+      state.messages = [];
+      saveSessionToStorage();
+      setMode('chat');
+      renderChatHistory();
+      renderInspector([]);
+      showToast('Conversación reiniciada.', 'info');
+    });
+
+    // Inicialización
+    mountDogEmblems();
+    setMode('chat');
+    setTone('simple');
+    updateApiUI();
+    updateAuthUI();
+    renderSuggestedQuestions();
+    restoreSessionFromStorage();
+    syncThemeIcon();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
